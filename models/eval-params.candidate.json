@@ -1,0 +1,13 @@
+{
+  "format": "js-russian-draughts-eval-v1",
+  "version": 2,
+  "manValue": 99,
+  "kingValue": 330,
+  "advancement": -1,
+  "manCenter": 1,
+  "kingCenter": 3,
+  "homeGuard": 4,
+  "tempo": 3,
+  "logisticScale": 400,
+  "source": "rounded eval-params.tuned.json"
+}

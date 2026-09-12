@@ -1,0 +1,20 @@
+{
+  "format": "js-russian-draughts-eval-v1",
+  "version": 2,
+  "manValue": 99.300588,
+  "kingValue": 330.011082,
+  "advancement": -0.535321,
+  "manCenter": 0.706925,
+  "kingCenter": 2.944683,
+  "homeGuard": 3.80373,
+  "tempo": 3.260738,
+  "logisticScale": 400,
+  "training": {
+    "source": "russian2012.pdn",
+    "games": 50000,
+    "samples": 463592,
+    "weightedMse": 0.3584188843405193,
+    "validationModulo": 10,
+    "validationFold": 0
+  }
+}

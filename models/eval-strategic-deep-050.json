@@ -1,0 +1,95 @@
+{
+  "format": "js-russian-draughts-strategic-v1",
+  "version": "1-scale-0.5",
+  "rulesRevision": 2,
+  "psqt": {
+    "format": "js-russian-draughts-psqt-v1",
+    "version": 1,
+    "rulesRevision": 2,
+    "man": [
+      129,
+      133,
+      152,
+      96,
+      116,
+      86,
+      95,
+      87,
+      102,
+      100,
+      94,
+      95,
+      89,
+      93,
+      95,
+      107
+    ],
+    "king": [
+      299,
+      269,
+      317,
+      294,
+      280,
+      294,
+      303,
+      313,
+      286,
+      325,
+      290,
+      316,
+      320,
+      299,
+      337,
+      304
+    ],
+    "tempo": 21,
+    "equalKingsScale": 0.1,
+    "training": {
+      "source": "dataset-v2.train.jsonl",
+      "lines": 60000,
+      "samples": 56945,
+      "skipped": 3055,
+      "ridge": 100,
+      "selfPlayWeight": 0.5,
+      "target": "deep-search-score-white-pov"
+    }
+  },
+  "weights": {
+    "manMobility": -3.7843,
+    "kingMobility": -0.5291,
+    "connected": -7.3094,
+    "isolated": -3.4374,
+    "centerMen": 4.2039,
+    "centerControl": -0.4914,
+    "passedProgress": 6.6139,
+    "promotionThreat": -0.9968,
+    "blocked": 3.6114,
+    "blockade": 0.7699,
+    "flankBalance": 0.1148,
+    "largestGroup": 0.6448,
+    "backRank": 0.3021
+  },
+  "training": {
+    "targets": "dataset-v2.train.jsonl",
+    "policy": "professional-v1.train.jsonl",
+    "deepSamples": 56945,
+    "deepSkipped": 3055,
+    "policyPositions": 105166,
+    "policyMoves": 787517,
+    "policyVisits": 1816476,
+    "policyCrossEntropy": 4.743885982913237,
+    "options": {
+      "ridge": 200,
+      "selfPlayWeight": 0.25,
+      "epochs": 1,
+      "temperature": 50,
+      "batchSize": 256,
+      "rate": 0,
+      "l2": 0.5
+    }
+  },
+  "derived": {
+    "source": "eval-strategic-deep-v1.json",
+    "strategicScale": 0.5
+  }
+}

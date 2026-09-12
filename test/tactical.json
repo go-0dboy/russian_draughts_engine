@@ -1,0 +1,22 @@
+{
+  "format": "js-russian-draughts-tactical-v1",
+  "version": 5,
+  "cases": [
+    { "id": "forced-man-capture", "fen": "W:Wc3:Bb4", "depth": 8, "best": ["c3xa5"] },
+    { "id": "forced-double-capture", "fen": "W:Wa1:Bb2,d4", "depth": 8, "best": ["a1xe5(2:d4,b2)"] },
+    { "id": "forced-king-capture", "fen": "W:WKc3:Bb4", "depth": 8, "best": ["c3xa5"] },
+    { "id": "forced-king-full-continuation", "fen": "B:WKe5,e3:Bg7,Kg1", "depth": 8, "best": ["g1xf6(2:e5,e3)"] },
+    { "id": "prefer-double-capture", "fen": "W:Wa3,c3:Bb4,d6", "depth": 8, "best": ["a3xe7(2:d6,b4)"] },
+    { "id": "black-capture-choice", "fen": "B:Wc3,e3:Bb4,f4", "depth": 10, "best": ["f4xd2"] },
+    { "id": "white-capture-choice", "fen": "W:Wg3,e3:Bf4,h4", "depth": 10, "best": ["e3xg5", "g3xe5"] },
+    { "id": "quiet-black-reference", "fen": "B:Wa3,c3:Bb6,d6", "depth": 10, "best": ["b6-c5"] },
+    { "id": "king-endgame-draw", "fen": "B:WKc3:BKh6", "depth": 10, "score": 0, "tolerance": 0 },
+    { "id": "king-midgame-reference", "fen": "W:WKc3,Kg3:BKa7,Ke7", "depth": 10,
+      "best": ["c3-h8", "c3-g7", "c3-a5", "c3-e5", "c3-b4", "c3-b2", "c3-d2", "c3-a1", "c3-e1", "g3-b8", "g3-c7", "g3-e5", "g3-f4", "g3-h4", "g3-f2", "g3-h2", "g3-e1"],
+      "oracle": { "kind": "tablebase-wdl", "pieces": 4, "wdl": 0, "rulesRevision": 2,
+        "shardSha256": "dcd0f1a5c32bffffe66e1a4d8a1244645e9348b1453addd52a53c5ed898315f5" },
+      "referenceScore": { "profile": "search-pre-spsa-v4", "score": 0, "tolerance": 1 }
+    },
+    { "id": "promotion-win", "fen": "W:Wc7:B", "depth": 8, "best": ["c7-b8[D]", "c7-d8[D]"] }
+  ]
+}

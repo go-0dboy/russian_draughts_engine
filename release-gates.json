@@ -1,0 +1,31 @@
+{
+  "format": "js-russian-draughts-release-gates-v1",
+  "generatedAt": "2026-09-06T08:28:24.393Z",
+  "book": {
+    "enabled": true,
+    "file": "books/book-extended-candidate.json",
+    "sha256": "1b9da1265530aa7eb7dd4a1f1130ce696a40e7f513d2b00fe1e8bb3009027da8",
+    "gate": "SPRT accepted H1"
+  },
+  "eval": {
+    "enabled": true,
+    "file": "models/eval-strategic-domain-v1.json",
+    "sha256": "94e4d1e70cad23daa74dd709e5c3783a3a9a81245bee7a06dab93546e537e598",
+    "gate": "holdout + tactical + strategic >=0.35x and >=250k NPS + SPRT accepted H1"
+  },
+  "tablebase": {
+    "enabled": true,
+    "file": "tablebases/endgames-large/tablebases.json",
+    "sha256": "b421f546b902e6ab34405ae5e3d8ef83e02f8d172e0f8d92ce750e658831efda",
+    "kind": "set-v2",
+    "maxPieces": 4,
+    "gate": "exhaustive WDL/DTM verification through 4 pieces: 14722180 positions, 97047626 edges"
+  },
+  "threads": {
+    "enabled": false,
+    "default": 1,
+    "max": 32,
+    "mode": "root",
+    "gate": "closed: requires depths 11-13, same moves, and >=1.05x at every depth"
+  }
+}

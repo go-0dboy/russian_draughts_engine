@@ -1,0 +1,52 @@
+{
+  "format": "js-russian-draughts-psqt-v1",
+  "version": 1,
+  "rulesRevision": 2,
+  "man": [
+    129,
+    133,
+    152,
+    96,
+    116,
+    86,
+    95,
+    87,
+    102,
+    100,
+    94,
+    95,
+    89,
+    93,
+    95,
+    107
+  ],
+  "king": [
+    299,
+    269,
+    317,
+    294,
+    280,
+    294,
+    303,
+    313,
+    286,
+    325,
+    290,
+    316,
+    320,
+    299,
+    337,
+    304
+  ],
+  "tempo": 21,
+  "equalKingsScale": 0.1,
+  "training": {
+    "source": "dataset-v2.train.jsonl",
+    "lines": 60000,
+    "samples": 56945,
+    "skipped": 3055,
+    "ridge": 100,
+    "selfPlayWeight": 0.5,
+    "target": "deep-search-score-white-pov"
+  }
+}

@@ -1,0 +1,44 @@
+# Keep the real token outside this file:
+# export LIDRAUGHTS_BOT_TOKEN='...'
+token: ""
+url: "https://lidraughts.org/"
+
+engine:
+  dir: "/ABSOLUTE/PATH/TO/dist/russian-draughts-engine/bin"
+  name: "russian-draughts-engine.js"
+  engine_argument: "hub"
+  working_dir: "/ABSOLUTE/PATH/TO/dist/russian-draughts-engine"
+  protocol: "hub"
+  ponder: false
+  silence_stderr: false
+  hub_options:
+    hash: 128
+  draw_or_resign:
+    resign_enabled: false
+    offer_draw_enabled: false
+
+challenge:
+  concurrency: 1
+  sort_by: "best"
+  accept_bot: true
+  only_bot: false
+  max_increment: 180
+  min_increment: 0
+  max_base: 7200
+  min_base: 30
+  variants:
+    - russian
+  time_controls:
+    - blitz
+    - rapid
+    - classical
+  modes:
+    - rated
+    - casual
+
+move_overhead: 1000
+move_overhead_inc: 100
+rate_limiting_delay: 100
+fake_think_time: false
+abort_time: 30
+pgn_directory: "game_records"

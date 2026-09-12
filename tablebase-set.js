@@ -1,0 +1,493 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { pipeline } = require('node:stream/promises');
+const { Readable } = require('node:stream');
+const { popcount, lsb } = require('./bitboard.js');
+const { VALUE_MATE } = require('./types.js');
+const { EndgameTablebase, REVERSIBLE_PLY_LIMIT, VALUE_TABLEBASE,
+    RULES_REVISION, positionPieceCount } = require('./tablebase.js');
+
+const DENSE_MAGIC = 'JSTBD201';
+const DENSE_VERSION = 2;
+const DENSE_HEADER_SIZE = 64;
+const DENSE_RECORD_SIZE = 3;
+const DENSE_STATUS_WORK = 0;
+const DENSE_STATUS_READY = 1;
+
+const STATE_INVALID = 0;
+const STATE_UNKNOWN = 1;
+const STATE_LOSS = 2;
+const STATE_DRAW = 3;
+const STATE_WIN = 4;
+const DTM_UNKNOWN = 0xFFFF;
+
+function readExactly(fd, buffer, position) {
+    let offset = 0;
+    while (offset < buffer.length) {
+        const count = fs.readSync(fd, buffer, offset, buffer.length - offset, position + offset);
+        if (count === 0) throw new Error('Unexpected end of tablebase file');
+        offset += count;
+    }
+}
+
+function writeExactly(fd, buffer, position) {
+    let offset = 0;
+    while (offset < buffer.length) {
+        const count = fs.writeSync(fd, buffer, offset, buffer.length - offset, position + offset);
+        if (count === 0) throw new Error('Unable to write tablebase file');
+        offset += count;
+    }
+}
+
+const BINOMIAL = (() => {
+    const rows = Array.from({ length: 33 }, () => new Float64Array(33));
+    for (let n = 0; n <= 32; n++) {
+        rows[n][0] = rows[n][n] = 1;
+        for (let k = 1; k < n; k++) rows[n][k] = rows[n - 1][k - 1] + rows[n - 1][k];
+    }
+    return rows;
+})();
+
+function choose(n, k) { return k < 0 || k > n ? 0 : BINOMIAL[n][k]; }
+function typeVariants(pieceCount) { return 4 ** pieceCount; }
+function denseSlotCount(pieceCount) {
+    const slots = choose(32, pieceCount) * typeVariants(pieceCount) * 2;
+    if (!Number.isSafeInteger(slots)) throw new RangeError(`Dense tablebase index exceeds Number.MAX_SAFE_INTEGER for ${pieceCount} pieces`);
+    return slots;
+}
+
+function rankSquares(squares, count = squares.length) {
+    let rank = 0, previous = -1;
+    for (let i = 0; i < count; i++) {
+        const square = squares[i];
+        for (let candidate = previous + 1; candidate < square; candidate++)
+            rank += choose(31 - candidate, count - i - 1);
+        previous = square;
+    }
+    return rank;
+}
+
+function unrankSquares(rank, count, output = new Uint8Array(count)) {
+    let previous = -1;
+    for (let i = 0; i < count; i++) {
+        for (let square = previous + 1; square < 32; square++) {
+            const block = choose(31 - square, count - i - 1);
+            if (rank < block) { output[i] = square; previous = square; break; }
+            rank -= block;
+        }
+    }
+    return output;
+}
+
+function slotFromParts(combinationRank, assignment, side, pieceCount) {
+    return ((combinationRank * typeVariants(pieceCount) + assignment) * 2) + side;
+}
+
+function decodeSlot(slot, pieceCount, squares = new Uint8Array(pieceCount)) {
+    const side = slot % 2;
+    const state = Math.floor(slot / 2), variants = typeVariants(pieceCount);
+    const assignment = state % variants, combinationRank = Math.floor(state / variants);
+    unrankSquares(combinationRank, pieceCount, squares);
+    return { side, assignment, combinationRank, squares };
+}
+
+function encodePosition(position, expectedPieces = positionPieceCount(position), scratch = new Uint8Array(expectedPieces)) {
+    let occupied = (position.b[0] | position.b[1] | position.b[2] | position.b[3]) >>> 0;
+    if (popcount(occupied) !== expectedPieces) return -1;
+    let assignment = 0, index = 0;
+    while (occupied !== 0) {
+        const square = lsb(occupied), squareBB = (1 << square) >>> 0;
+        occupied = (occupied & (occupied - 1)) >>> 0;
+        scratch[index] = square;
+        let type = 0;
+        if (position.b[1] & squareBB) type = 1;
+        else if (position.b[2] & squareBB) type = 2;
+        else if (position.b[3] & squareBB) type = 3;
+        assignment += type * (4 ** index);
+        index++;
+    }
+    return slotFromParts(rankSquares(scratch, expectedPieces), assignment, position.sideToMove, expectedPieces);
+}
+
+function codeToWdl(code) {
+    return code === STATE_WIN ? 1 : code === STATE_LOSS ? -1 : code === STATE_DRAW ? 0 : null;
+}
+
+function wdlToCode(wdl) { return wdl > 0 ? STATE_WIN : wdl < 0 ? STATE_LOSS : STATE_DRAW; }
+
+function scoreWdl(wdl, dtm, position, ply = 0) {
+    if (wdl === 0) return 0;
+    if (wdl < 0 && dtm === 0) return -VALUE_MATE + ply;
+    const remaining = REVERSIBLE_PLY_LIMIT - position.reversiblePly;
+    if (dtm > remaining) return null;
+    return wdl > 0 ? VALUE_TABLEBASE - dtm : -VALUE_TABLEBASE + dtm;
+}
+
+function readDenseHeader(filename, allowWork = false) {
+    const fd = fs.openSync(filename, 'r'), buffer = Buffer.alloc(DENSE_HEADER_SIZE);
+    try {
+        readExactly(fd, buffer, 0);
+        if (buffer.toString('ascii', 0, 8) !== DENSE_MAGIC) throw new Error(`Unsupported dense tablebase: ${filename}`);
+    } finally { fs.closeSync(fd); }
+    const header = {
+        version: buffer.readUInt32LE(8), pieceCount: buffer.readUInt32LE(12),
+        recordSize: buffer.readUInt32LE(16), reversiblePlyLimit: buffer.readUInt32LE(20),
+        slots: Number(buffer.readBigUInt64LE(24)), positions: Number(buffer.readBigUInt64LE(32)),
+        status: buffer.readUInt32LE(40), wdlPasses: buffer.readUInt32LE(48),
+        rulesRevision: buffer.readUInt32LE(44),
+        dtmPasses: buffer.readUInt32LE(52),
+    };
+    if (header.version !== DENSE_VERSION || header.recordSize !== DENSE_RECORD_SIZE
+        || header.reversiblePlyLimit !== REVERSIBLE_PLY_LIMIT || header.rulesRevision !== RULES_REVISION
+        || header.pieceCount < 1
+        || !Number.isSafeInteger(header.slots) || header.slots !== denseSlotCount(header.pieceCount))
+        throw new Error(`Invalid dense tablebase header: ${filename}`);
+    if (!allowWork && header.status !== DENSE_STATUS_READY) throw new Error(`Tablebase shard is not complete: ${filename}`);
+    const expectedBytes = DENSE_HEADER_SIZE + header.slots * DENSE_RECORD_SIZE;
+    if (fs.statSync(filename).size !== expectedBytes) throw new Error(`Invalid dense tablebase length: ${filename}`);
+    return header;
+}
+
+function writeDenseHeader(fd, header) {
+    const buffer = Buffer.alloc(DENSE_HEADER_SIZE);
+    buffer.write(DENSE_MAGIC, 0, 8, 'ascii');
+    buffer.writeUInt32LE(DENSE_VERSION, 8);
+    buffer.writeUInt32LE(header.pieceCount, 12);
+    buffer.writeUInt32LE(DENSE_RECORD_SIZE, 16);
+    buffer.writeUInt32LE(REVERSIBLE_PLY_LIMIT, 20);
+    buffer.writeBigUInt64LE(BigInt(header.slots), 24);
+    buffer.writeBigUInt64LE(BigInt(header.positions || 0), 32);
+    buffer.writeUInt32LE(header.status || DENSE_STATUS_WORK, 40);
+    buffer.writeUInt32LE(RULES_REVISION, 44);
+    buffer.writeUInt32LE(header.wdlPasses || 0, 48);
+    buffer.writeUInt32LE(header.dtmPasses || 0, 52);
+    writeExactly(fd, buffer, 0);
+}
+
+class MemoryRecords {
+    constructor(filename, header) {
+        const fd = fs.openSync(filename, 'r');
+        this.buffer = Buffer.allocUnsafe(header.slots * DENSE_RECORD_SIZE);
+        try { readExactly(fd, this.buffer, DENSE_HEADER_SIZE); }
+        finally { fs.closeSync(fd); }
+    }
+    getCode(slot) { return this.buffer[slot * DENSE_RECORD_SIZE]; }
+    getDtm(slot) { return this.buffer.readUInt16LE(slot * DENSE_RECORD_SIZE + 1); }
+    close() {}
+}
+
+class PagedFileRecords {
+    constructor(filename, header, options = {}) {
+        this.filename = filename;
+        this.header = header;
+        this.writable = options.writable === true;
+        this.fd = fs.openSync(filename, this.writable ? 'r+' : 'r');
+        this.recordsPerPage = Math.max(1, Math.floor(((options.pageKb || 1024) * 1024) / DENSE_RECORD_SIZE));
+        const cacheBytes = Math.max(1, options.cacheMb || 64) * 1024 * 1024;
+        this.maxPages = Math.max(1, Math.floor(cacheBytes / (this.recordsPerPage * DENSE_RECORD_SIZE)));
+        this.totalPages = Math.ceil(header.slots / this.recordsPerPage);
+        this.cacheAll = this.maxPages >= this.totalPages;
+        this.pages = new Map();
+        this.pageArray = this.cacheAll ? new Array(this.totalPages) : null;
+        this.lastIndex = -1;
+        this.lastPage = null;
+        this.closed = false;
+    }
+    _flush(page) {
+        if (!page.dirty) return;
+        writeExactly(this.fd, page.buffer, DENSE_HEADER_SIZE + page.startSlot * DENSE_RECORD_SIZE);
+        page.dirty = false;
+    }
+    _page(slot) {
+        const pageIndex = Math.floor(slot / this.recordsPerPage);
+        if (pageIndex === this.lastIndex) return this.lastPage;
+        let page = this.cacheAll ? this.pageArray[pageIndex] : this.pages.get(pageIndex);
+        if (page) {
+            if (!this.cacheAll) { this.pages.delete(pageIndex); this.pages.set(pageIndex, page); }
+        } else {
+            const startSlot = pageIndex * this.recordsPerPage;
+            const count = Math.min(this.recordsPerPage, this.header.slots - startSlot);
+            const buffer = Buffer.allocUnsafe(count * DENSE_RECORD_SIZE);
+            readExactly(this.fd, buffer, DENSE_HEADER_SIZE + startSlot * DENSE_RECORD_SIZE);
+            page = { startSlot, buffer, dirty: false };
+            if (this.cacheAll) this.pageArray[pageIndex] = page;
+            else this.pages.set(pageIndex, page);
+            if (!this.cacheAll && this.pages.size > this.maxPages) {
+                const oldest = this.pages.keys().next().value, evicted = this.pages.get(oldest);
+                this._flush(evicted); this.pages.delete(oldest);
+            }
+        }
+        this.lastIndex = pageIndex; this.lastPage = page;
+        return page;
+    }
+    _offset(slot, page) { return (slot - page.startSlot) * DENSE_RECORD_SIZE; }
+    getCode(slot) { const page = this._page(slot); return page.buffer[this._offset(slot, page)]; }
+    getDtm(slot) { const page = this._page(slot); return page.buffer.readUInt16LE(this._offset(slot, page) + 1); }
+    set(slot, code, dtm = DTM_UNKNOWN) {
+        if (!this.writable) throw new Error('Tablebase records are read-only');
+        const page = this._page(slot), offset = this._offset(slot, page);
+        page.buffer[offset] = code; page.buffer.writeUInt16LE(dtm, offset + 1); page.dirty = true;
+    }
+    setCode(slot, code) {
+        if (!this.writable) throw new Error('Tablebase records are read-only');
+        const page = this._page(slot), offset = this._offset(slot, page);
+        page.buffer[offset] = code; page.dirty = true;
+    }
+    setDtm(slot, dtm) {
+        if (!this.writable) throw new Error('Tablebase records are read-only');
+        const page = this._page(slot), offset = this._offset(slot, page);
+        page.buffer.writeUInt16LE(dtm, offset + 1); page.dirty = true;
+    }
+    flush() {
+        if (this.cacheAll) { for (const page of this.pageArray) if (page) this._flush(page); }
+        else for (const page of this.pages.values()) this._flush(page);
+        if (this.writable) fs.fsyncSync(this.fd);
+    }
+    close() {
+        if (this.closed) return;
+        this.flush(); fs.closeSync(this.fd); this.pages.clear();
+        if (this.pageArray) this.pageArray.fill(null);
+        this.lastPage = null; this.closed = true;
+    }
+}
+
+class DenseTablebaseShard {
+    constructor(filename, header, records) {
+        this.source = filename;
+        this.header = header;
+        this.pieceCount = header.pieceCount;
+        this.maxPieces = header.pieceCount;
+        this.records = records;
+        this.scratch = new Uint8Array(this.pieceCount);
+    }
+    static load(filename, options = {}) {
+        const header = readDenseHeader(filename), bytes = header.slots * DENSE_RECORD_SIZE;
+        const memoryLimit = Math.max(0, options.memoryMb ?? 64) * 1024 * 1024;
+        const records = options.mode === 'paged' || options.mode !== 'memory' && bytes > memoryLimit
+            ? new PagedFileRecords(filename, header, options)
+            : new MemoryRecords(filename, header);
+        return new DenseTablebaseShard(filename, header, records);
+    }
+    lookup(position) {
+        if (positionPieceCount(position) !== this.pieceCount) return -1;
+        const slot = encodePosition(position, this.pieceCount, this.scratch);
+        return slot >= 0 && this.records.getCode(slot) >= STATE_LOSS ? slot : -1;
+    }
+    probe(position) {
+        const index = this.lookup(position);
+        if (index < 0) return null;
+        return { wdl: codeToWdl(this.records.getCode(index)), dtm: this.records.getDtm(index),
+            pieces: this.pieceCount, index };
+    }
+    probeScore(position, ply = 0) {
+        const probe = this.probe(position);
+        if (!probe) return null;
+        const score = scoreWdl(probe.wdl, probe.dtm, position, ply);
+        return score === null ? null : { ...probe, score };
+    }
+    close() { this.records.close(); }
+}
+
+function isUrl(value) { return /^https?:\/\//i.test(value); }
+function sha256FileSync(filename) {
+    const hash = crypto.createHash('sha256'), fd = fs.openSync(filename, 'r'), buffer = Buffer.allocUnsafe(1024 * 1024);
+    try { let read; while ((read = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, read)); }
+    finally { fs.closeSync(fd); }
+    return hash.digest('hex');
+}
+
+async function sha256File(filename) {
+    return new Promise((resolve, reject) => {
+        const hash = crypto.createHash('sha256'), input = fs.createReadStream(filename);
+        input.on('data', chunk => hash.update(chunk)); input.on('error', reject);
+        input.on('end', () => resolve(hash.digest('hex')));
+    });
+}
+
+async function downloadFile(url, destination, expectedSha256 = '', expectedBytes = 0) {
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    if (fs.existsSync(destination)
+        && (!expectedBytes || fs.statSync(destination).size === expectedBytes)
+        && (!expectedSha256 || await sha256File(destination) === expectedSha256)) return destination;
+    const temporary = `${destination}.part`;
+    let offset = fs.existsSync(temporary) ? fs.statSync(temporary).size : 0;
+    if (expectedBytes && offset > expectedBytes) { fs.unlinkSync(temporary); offset = 0; }
+    if (offset && expectedBytes && offset === expectedBytes) {
+        if (!expectedSha256 || await sha256File(temporary) === expectedSha256) {
+            fs.renameSync(temporary, destination);
+            return destination;
+        }
+        fs.unlinkSync(temporary); offset = 0;
+    }
+    const response = await fetch(url, offset ? { headers: { Range: `bytes=${offset}-` } } : undefined);
+    if (!response.ok || !response.body) throw new Error(`Cannot download ${url}: HTTP ${response.status}`);
+    const append = offset > 0 && response.status === 206;
+    if (append) {
+        const match = /^bytes\s+(\d+)-/i.exec(response.headers.get('content-range') || '');
+        if (!match || Number(match[1]) !== offset) throw new Error(`Invalid Content-Range for ${url}`);
+    }
+    if (offset > 0 && !append) offset = 0;
+    await pipeline(Readable.fromWeb(response.body), fs.createWriteStream(temporary, { flags: append ? 'a' : 'w' }));
+    const receivedBytes = fs.statSync(temporary).size;
+    if (expectedBytes && receivedBytes < expectedBytes)
+        throw new Error(`Incomplete download for ${url}: ${receivedBytes}/${expectedBytes} bytes`);
+    if (expectedBytes && receivedBytes > expectedBytes) {
+        fs.unlinkSync(temporary);
+        throw new Error(`Oversized download for ${url}: ${receivedBytes}/${expectedBytes} bytes`);
+    }
+    if (expectedSha256 && await sha256File(temporary) !== expectedSha256) {
+        fs.unlinkSync(temporary);
+        throw new Error(`SHA-256 mismatch for ${url}`);
+    }
+    fs.renameSync(temporary, destination);
+    return destination;
+}
+
+function parseManifest(data, source) {
+    if (!data || data.format !== 'js-russian-draughts-tablebase-set-v2' || data.version !== 2
+        || data.rules !== 'russian-draughts' || data.reversiblePlyLimit !== REVERSIBLE_PLY_LIMIT
+        || data.rulesRevision !== RULES_REVISION
+        || !Number.isInteger(data.maxPieces) || data.maxPieces < 1 || !Array.isArray(data.shards))
+        throw new Error(`Unsupported tablebase manifest: ${source}`);
+    const coverage = new Set();
+    for (const shard of data.shards) {
+        const min = shard.minPieces || shard.pieces, max = shard.maxPieces || shard.pieces;
+        if (!['legacy-v1', 'dense-v2'].includes(shard.format) || typeof shard.file !== 'string'
+            || !/^[a-f0-9]{64}$/i.test(shard.sha256 || '') || !Number.isInteger(min)
+            || !Number.isInteger(max) || min < 1 || max < min || max > data.maxPieces
+            || !Number.isSafeInteger(shard.bytes) || shard.bytes <= 0)
+            throw new Error(`Invalid tablebase shard in manifest: ${source}`);
+        for (let pieces = min; pieces <= max; pieces++) {
+            if (coverage.has(pieces)) throw new Error(`Overlapping ${pieces}-piece shards in ${source}`);
+            coverage.add(pieces);
+        }
+    }
+    return data;
+}
+
+class TablebaseSet {
+    constructor(source = '') {
+        this.source = source;
+        this.providers = new Map();
+        this.owned = new Set();
+        this.maxPieces = 0;
+        this.manifest = null;
+    }
+    add(provider, minPieces = provider.pieceCount || 1, maxPieces = provider.maxPieces) {
+        for (let pieces = minPieces; pieces <= maxPieces; pieces++) this.providers.set(pieces, provider);
+        this.maxPieces = Math.max(this.maxPieces, maxPieces);
+        this.owned.add(provider);
+        return this;
+    }
+    static load(source, options = {}) {
+        const resolved = path.resolve(source), prefixBuffer = Buffer.allocUnsafe(8), prefixFd = fs.openSync(resolved, 'r');
+        try { readExactly(prefixFd, prefixBuffer, 0); } finally { fs.closeSync(prefixFd); }
+        const prefix = prefixBuffer.toString('ascii');
+        if (prefix === DENSE_MAGIC) return new TablebaseSet(resolved).add(DenseTablebaseShard.load(resolved, options));
+        if (prefix === 'JSTB0100') return new TablebaseSet(resolved).add(EndgameTablebase.load(resolved), 1,
+            readLegacyMaxPieces(resolved));
+        const manifest = parseManifest(JSON.parse(fs.readFileSync(resolved, 'utf8')), resolved);
+        const result = new TablebaseSet(resolved); result.manifest = manifest;
+        const selectedMax = Math.min(manifest.maxPieces, options.maxPieces || manifest.maxPieces);
+        const selectedShards = manifest.shards.filter(shard => (shard.minPieces || shard.pieces) <= selectedMax);
+        const denseCount = Math.max(1, selectedShards.filter(shard => shard.format === 'dense-v2').length);
+        const shardOptions = { ...options,
+            cacheMb: Math.max(1, Math.floor((options.cacheMb ?? 64) / denseCount)),
+            memoryMb: Math.max(0, Math.floor((options.memoryMb ?? 64) / denseCount)) };
+        try {
+            for (const shard of selectedShards) {
+                const min = shard.minPieces || shard.pieces, max = shard.maxPieces || shard.pieces;
+                if (min > selectedMax) continue;
+                const filename = path.resolve(path.dirname(resolved), shard.file);
+                if (fs.statSync(filename).size !== shard.bytes)
+                    throw new Error(`Size mismatch for ${filename}`);
+                if (options.verify && shard.sha256 && sha256FileSync(filename) !== shard.sha256)
+                    throw new Error(`SHA-256 mismatch for ${filename}`);
+                const provider = shard.format === 'legacy-v1' ? EndgameTablebase.load(filename)
+                    : DenseTablebaseShard.load(filename, shardOptions);
+                result.add(provider, min, Math.min(max, selectedMax));
+            }
+        } catch (error) { result.close(); throw error; }
+        return result;
+    }
+    static async open(source, options = {}) {
+        if (!isUrl(source)) return TablebaseSet.load(source, options);
+        const response = await fetch(source);
+        if (!response.ok) throw new Error(`Cannot download tablebase manifest ${source}: HTTP ${response.status}`);
+        const manifestBytes = Buffer.from(await response.arrayBuffer());
+        if (options.manifestSha256
+            && crypto.createHash('sha256').update(manifestBytes).digest('hex') !== options.manifestSha256)
+            throw new Error(`SHA-256 mismatch for tablebase manifest ${source}`);
+        const manifest = parseManifest(JSON.parse(manifestBytes.toString('utf8')), source), result = new TablebaseSet(source);
+        result.manifest = manifest;
+        const cacheDir = path.resolve(options.cacheDir || '.tablebase-cache');
+        const selectedMax = Math.min(manifest.maxPieces, options.maxPieces || manifest.maxPieces);
+        const selected = options.pieces ? new Set(options.pieces.map(Number)) : null;
+        const cachedShards = [];
+        const selectedShards = manifest.shards.filter(shard => {
+            const min = shard.minPieces || shard.pieces, max = shard.maxPieces || shard.pieces;
+            for (let pieces = min; pieces <= Math.min(max, selectedMax); pieces++)
+                if (!selected || selected.has(pieces)) return true;
+            return false;
+        });
+        const denseCount = Math.max(1, selectedShards.filter(shard => shard.format === 'dense-v2').length);
+        const shardOptions = { ...options,
+            cacheMb: Math.max(1, Math.floor((options.cacheMb ?? 64) / denseCount)),
+            memoryMb: Math.max(0, Math.floor((options.memoryMb ?? 64) / denseCount)) };
+        try {
+            for (const shard of selectedShards) {
+                const min = shard.minPieces || shard.pieces, max = shard.maxPieces || shard.pieces;
+                const remote = new URL(shard.url || shard.file, response.url || source).href;
+                const safeName = `${(shard.sha256 || 'unverified').slice(0, 16)}-${path.basename(shard.file)}`;
+                const filename = await downloadFile(remote, path.join(cacheDir, safeName),
+                    shard.sha256 || '', shard.bytes || 0);
+                const provider = shard.format === 'legacy-v1' ? EndgameTablebase.load(filename)
+                    : DenseTablebaseShard.load(filename, shardOptions);
+                result.add(provider, min, Math.min(max, selectedMax));
+                cachedShards.push({ ...shard, file: safeName, url: remote,
+                    minPieces: min, maxPieces: Math.min(max, selectedMax) });
+            }
+        } catch (error) { result.close(); throw error; }
+        const localManifest = { ...manifest, maxPieces: result.maxPieces, shards: cachedShards };
+        const catalogName = `catalog-${crypto.createHash('sha256').update(source).digest('hex').slice(0, 16)}.json`;
+        const catalogFile = path.join(cacheDir, catalogName);
+        const temporaryCatalog = `${catalogFile}.${process.pid}.tmp`;
+        fs.writeFileSync(temporaryCatalog, JSON.stringify(localManifest, null, 2) + '\n');
+        fs.renameSync(temporaryCatalog, catalogFile);
+        result.source = catalogFile; result.manifest = localManifest;
+        return result;
+    }
+    probe(position) {
+        const provider = this.providers.get(positionPieceCount(position));
+        return provider ? provider.probe(position) : null;
+    }
+    probeScore(position, ply = 0) {
+        const provider = this.providers.get(positionPieceCount(position));
+        if (!provider) return null;
+        if (provider.probeScore) return provider.probeScore(position, ply);
+        const probe = provider.probe(position);
+        if (!probe) return null;
+        const score = scoreWdl(probe.wdl, probe.dtm, position, ply);
+        return score === null ? null : { ...probe, score };
+    }
+    close() { for (const provider of this.owned) if (provider.close) provider.close(); this.owned.clear(); }
+}
+
+function readLegacyMaxPieces(filename) {
+    const buffer = Buffer.allocUnsafe(16), fd = fs.openSync(filename, 'r');
+    try { fs.readSync(fd, buffer, 0, buffer.length, 0); } finally { fs.closeSync(fd); }
+    return buffer.readUInt32LE(12);
+}
+
+module.exports = {
+    DENSE_MAGIC, DENSE_VERSION, DENSE_HEADER_SIZE, DENSE_RECORD_SIZE,
+    DENSE_STATUS_WORK, DENSE_STATUS_READY, STATE_INVALID, STATE_UNKNOWN,
+    STATE_LOSS, STATE_DRAW, STATE_WIN, DTM_UNKNOWN, choose, denseSlotCount,
+    rankSquares, unrankSquares, slotFromParts, decodeSlot, encodePosition,
+    codeToWdl, wdlToCode, scoreWdl, readDenseHeader, writeDenseHeader,
+    MemoryRecords, PagedFileRecords, DenseTablebaseShard, TablebaseSet,
+    isUrl, sha256FileSync, sha256File, downloadFile, parseManifest,
+};

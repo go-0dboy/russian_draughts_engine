@@ -1,0 +1,25 @@
+{
+  "format": "js-russian-draughts-lidraughts-v1",
+  "url": "https://lidraughts.org",
+  "concurrency": 1,
+  "engine": {
+    "hashMb": 128,
+    "maxDepth": 64,
+    "moveOverheadMs": 300,
+    "minThinkMs": 50,
+    "maxThinkMs": 15000,
+    "useBook": true
+  },
+  "challenge": {
+    "variants": ["russian"],
+    "speeds": ["blitz", "rapid", "classical", "correspondence"],
+    "modes": ["casual", "rated"],
+    "acceptBots": true,
+    "minBaseSeconds": 30,
+    "maxBaseSeconds": 86400,
+    "minIncrementSeconds": 0,
+    "maxIncrementSeconds": 3600
+  },
+  "gamesFile": "data/pdn/lidraughts-games.pdn",
+  "logLevel": "info"
+}

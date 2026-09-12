@@ -1,0 +1,14 @@
+{
+  "format": "js-russian-draughts-search-v3-candidate",
+  "version": 1,
+  "adaptiveTimeManagement": true,
+  "threatQuiescence": true,
+  "forcedExtensions": true,
+  "promotionExtensions": true,
+  "maxExtensions": 3,
+  "lmr": false,
+  "lmrMinDepth": 99,
+  "lmrMoveIndex": 99,
+  "timedLmrMinDepth": 99,
+  "timedLmrMoveIndex": 99
+}

@@ -1,0 +1,53 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { assertSafeOutput, runtimeFiles, copyTablebaseAsset } = require('../tools/build-release.js');
+
+const root = path.resolve(__dirname, '..'), dist = path.join(root, 'dist');
+
+test('release cleanup is restricted to a child of dist', () => {
+    assert.throws(() => assertSafeOutput(root));
+    assert.throws(() => assertSafeOutput(dist));
+    assert.equal(assertSafeOutput(path.join(dist, 'safe-release')), path.join(dist, 'safe-release'));
+});
+
+test('release copies a verified tablebase set and rewrites shard paths', t => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'draughts-release-set-'));
+    t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+    const sourceDir = path.join(directory, 'source'), output = path.join(directory, 'release');
+    fs.mkdirSync(sourceDir, { recursive: true });
+    const shardFile = path.join(sourceDir, 'four.jstb2'); fs.writeFileSync(shardFile, 'dense tablebase');
+    const shardHash = crypto.createHash('sha256').update(fs.readFileSync(shardFile)).digest('hex');
+    const manifestFile = path.join(sourceDir, 'tablebases.json');
+    fs.writeFileSync(manifestFile, JSON.stringify({ format: 'js-russian-draughts-tablebase-set-v2',
+        version: 2, rules: 'russian-draughts', rulesRevision: 2, reversiblePlyLimit: 30,
+        maxPieces: 4, shards: [{ format: 'dense-v2', pieces: 4, file: 'four.jstb2',
+            bytes: fs.statSync(shardFile).size, sha256: shardHash }] }));
+    const manifestHash = crypto.createHash('sha256').update(fs.readFileSync(manifestFile)).digest('hex');
+    const gate = copyTablebaseAsset({ enabled: true, kind: 'set-v2', file: manifestFile,
+        sha256: manifestHash }, output);
+    assert.equal(gate.file, 'assets/tablebases.json');
+    const released = JSON.parse(fs.readFileSync(path.join(output, gate.file), 'utf8'));
+    assert.equal(released.shards[0].file, 'tablebases/00-four.jstb2');
+    assert.equal(fs.readFileSync(path.join(output, 'assets', released.shards[0].file), 'utf8'), 'dense tablebase');
+});
+
+test('runtime whitelist excludes development artifacts', () => {
+    assert.ok(runtimeFiles.includes('engine.js'));
+    assert.ok(runtimeFiles.includes('parallel-worker.js'));
+    assert.ok(runtimeFiles.includes('config/search-config.json'));
+    assert.ok(runtimeFiles.includes('tablebase.js'));
+    assert.ok(runtimeFiles.includes('tablebase-set.js'));
+    assert.ok(runtimeFiles.includes('play-cli.js'));
+    assert.ok(runtimeFiles.includes('evaluate-strategic.js'));
+    for (const file of runtimeFiles) {
+        assert.equal(file.startsWith('tools/'), false);
+        assert.equal(file.startsWith('test/'), false);
+        assert.equal(/\.(pdn|jsonl)$/.test(file), false);
+    }
+});

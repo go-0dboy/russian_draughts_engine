@@ -1,0 +1,86 @@
+{
+  "format": "js-russian-draughts-search-profiles-v1",
+  "profiles": {
+    "threat-q": {
+      "threatQuiescence": true
+    },
+    "selective": {
+      "forcedExtensions": true,
+      "promotionExtensions": true,
+      "maxExtensions": 4,
+      "lmrMinDepth": 4,
+      "lmrMoveIndex": 4
+    },
+    "selective-1": {
+      "adaptiveTimeManagement": false,
+      "forcedExtensions": true,
+      "promotionExtensions": true,
+      "maxExtensions": 1,
+      "lmrMinDepth": 4,
+      "lmrMoveIndex": 4
+    },
+    "selective-fast": {
+      "adaptiveTimeManagement": false,
+      "forcedExtensions": true,
+      "promotionExtensions": true,
+      "maxExtensions": 1,
+      "lmr": true,
+      "lmrMinDepth": 3,
+      "lmrMoveIndex": 3
+    },
+    "forced-1": {
+      "adaptiveTimeManagement": false,
+      "forcedExtensions": true,
+      "promotionExtensions": false,
+      "maxExtensions": 1,
+      "lmr": true,
+      "lmrMinDepth": 3,
+      "lmrMoveIndex": 3
+    },
+    "selective-2": {
+      "forcedExtensions": true,
+      "promotionExtensions": true,
+      "maxExtensions": 2,
+      "lmrMinDepth": 4,
+      "lmrMoveIndex": 4
+    },
+    "forced": {
+      "forcedExtensions": true,
+      "maxExtensions": 4
+    },
+    "promotion": {
+      "promotionExtensions": true,
+      "maxExtensions": 4
+    },
+    "safe-lmr": {
+      "lmrMinDepth": 4,
+      "lmrMoveIndex": 4
+    },
+    "forced-safe-lmr": {
+      "forcedExtensions": true,
+      "maxExtensions": 4,
+      "lmrMinDepth": 4,
+      "lmrMoveIndex": 4
+    },
+    "forced-promotion": {
+      "forcedExtensions": true,
+      "promotionExtensions": true,
+      "maxExtensions": 4
+    },
+    "analysis": {
+      "threatQuiescence": true,
+      "forcedExtensions": true,
+      "promotionExtensions": true,
+      "maxExtensions": 4,
+      "lmrMinDepth": 4,
+      "lmrMoveIndex": 4
+    },
+    "full-width": {
+      "threatQuiescence": true,
+      "forcedExtensions": true,
+      "promotionExtensions": true,
+      "maxExtensions": 6,
+      "lmr": false
+    }
+  }
+}

@@ -1,0 +1,30 @@
+# Locally cloned LiDraughts bridge, Python environment, generated config and games.
+integrations/lidraughts/runtime/
+
+# Never commit local secret files.
+.env
+.env.*
+
+# Generated releases, dependencies, machine-local state and private games.
+node_modules/
+dist/
+.DS_Store
+*.log
+*.tmp
+*.pem
+*.key
+.codex/
+.agents/
+data/
+tuning/
+reports/
+tablebases/
+!tablebases/
+tablebases/*
+!tablebases/endgames-large/
+tablebases/endgames-large/*
+!tablebases/endgames-large/tablebases.json
+release-gates.large.json
+release-gates.strategic-deep.json
+models/nnue/nnue-sweep-v2.json
+config/*.local.json

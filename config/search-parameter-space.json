@@ -1,0 +1,10 @@
+{
+  "format": "js-russian-draughts-search-space-v1",
+  "description": "Machine-readable bounds are exported by search-params.js; this file selects safe tuning groups and documents the validation protocol.",
+  "groups": ["aspiration", "extensions", "lmr", "history", "ordering", "pruning", "correction"],
+  "defaultTuningGroups": ["aspiration", "extensions", "lmr", "history"],
+  "experimentalGroups": ["ordering", "pruning", "correction"],
+  "trainingSplit": { "mode": "train", "validationModulo": 10, "validationFold": 0 },
+  "finalSplit": { "mode": "validation", "validationModulo": 10, "validationFold": 0 },
+  "promotion": "A tuner winner is only a candidate. It requires an independent fixed-time SPRT before promotion."
+}

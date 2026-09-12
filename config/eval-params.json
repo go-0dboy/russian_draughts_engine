@@ -1,0 +1,12 @@
+{
+  "format": "js-russian-draughts-eval-v1",
+  "version": 1,
+  "manValue": 100,
+  "kingValue": 330,
+  "advancement": 4,
+  "manCenter": 2,
+  "kingCenter": 3,
+  "homeGuard": 3,
+  "tempo": 2,
+  "logisticScale": 400
+}

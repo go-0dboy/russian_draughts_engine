@@ -1,0 +1,13 @@
+{
+  "format": "js-russian-draughts-eval-v2",
+  "version": 2,
+  "manMobility": 2,
+  "kingMobility": 1,
+  "connectedMen": 3,
+  "flankBalance": 2,
+  "passedMan": 3,
+  "firstKingBonus": 18,
+  "trappedKing": 18,
+  "tempo": 3,
+  "drawishScale": true
+}
