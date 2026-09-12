@@ -1,5 +1,7 @@
 # Russian Draughts Engine
 
+Лицензия — [MIT](LICENSE), Copyright (c) 2026 go-0dboy.
+
 Готовый runtime-релиз движка русских шашек для Node.js 20+. Он предоставляет:
 
 - CommonJS API для непосредственного подключения к приложению;

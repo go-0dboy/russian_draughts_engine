@@ -38,6 +38,7 @@ test('release copies a verified tablebase set and rewrites shard paths', t => {
 });
 
 test('runtime whitelist excludes development artifacts', () => {
+    assert.ok(runtimeFiles.includes('LICENSE'));
     assert.ok(runtimeFiles.includes('engine.js'));
     assert.ok(runtimeFiles.includes('parallel-worker.js'));
     assert.ok(runtimeFiles.includes('config/search-config.json'));

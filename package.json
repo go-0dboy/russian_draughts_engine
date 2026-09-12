@@ -1,6 +1,7 @@
 {
   "name": "russian-draughts-engine",
-  "version": "0.4.0",
+  "version": "0.4.1",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "build:release": "node tools/build-release.js",

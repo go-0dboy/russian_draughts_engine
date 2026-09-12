@@ -11,6 +11,7 @@ const projectRoot = path.resolve(__dirname, '..');
 const distRoot = path.join(projectRoot, 'dist');
 const defaultOutput = path.join(distRoot, 'russian-draughts-engine');
 const runtimeFiles = [
+    'LICENSE',
     'index.js', 'index.d.ts', 'types.js', 'bitboard.js', 'movegen.js',
     'config/eval-params.json', 'evaluate.js', 'evaluate-v2.js', 'evaluate-psqt.js',
     'evaluate-strategic.js', 'evaluator-loader.js',
