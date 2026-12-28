@@ -1,0 +1,108 @@
+{
+  "format": "js-russian-draughts-strategic-phase-v1",
+  "version": 1,
+  "rulesRevision": 2,
+  "psqt": {
+    "format": "js-russian-draughts-psqt-v1",
+    "version": 1,
+    "rulesRevision": 2,
+    "man": [
+      129,
+      133,
+      152,
+      96,
+      116,
+      86,
+      95,
+      87,
+      102,
+      100,
+      94,
+      95,
+      89,
+      93,
+      95,
+      107
+    ],
+    "king": [
+      299,
+      269,
+      317,
+      294,
+      280,
+      294,
+      303,
+      313,
+      286,
+      325,
+      290,
+      316,
+      320,
+      299,
+      337,
+      304
+    ],
+    "tempo": 21,
+    "equalKingsScale": 0.1
+  },
+  "phases": {
+    "ending": {
+      "manMobility": 2,
+      "kingMobility": 1.25,
+      "connected": 2,
+      "isolated": 0,
+      "centerMen": 3,
+      "centerControl": -0.19244198182168615,
+      "passedProgress": 4,
+      "promotionThreat": 5,
+      "blocked": -1,
+      "blockade": 2.9751234956906885,
+      "flankBalance": -2,
+      "largestGroup": 2,
+      "backRank": 0.8412541694346469
+    },
+    "middle": {
+      "manMobility": 0,
+      "kingMobility": 1.25,
+      "connected": 0.6764707079312856,
+      "isolated": -0.14673810333280934,
+      "centerMen": 1,
+      "centerControl": -0.5,
+      "passedProgress": 2,
+      "promotionThreat": 3,
+      "blocked": -1,
+      "blockade": 3,
+      "flankBalance": -1.3189178772218157,
+      "largestGroup": 0.0669901524515385,
+      "backRank": 0.1900502465049726
+    },
+    "opening": {
+      "manMobility": 0,
+      "kingMobility": 0.14405646911831677,
+      "connected": 0,
+      "isolated": -0.5339345805067252,
+      "centerMen": 1,
+      "centerControl": -0.5,
+      "passedProgress": 2.4108163789648183,
+      "promotionThreat": 3,
+      "blocked": -1,
+      "blockade": 3,
+      "flankBalance": -0.3732762585571058,
+      "largestGroup": 0,
+      "backRank": -0.5
+    }
+  },
+  "training": {
+    "samples": 56945,
+    "counts": [
+      16823,
+      29030,
+      11092
+    ],
+    "base": "94e4d1e70cad23daa74dd709e5c3783a3a9a81245bee7a06dab93546e537e598",
+    "train": "d2827c339b5883810f58d0739757d9d48a13bbefac5779f62dfa65f5478a8e66",
+    "ridge": 18981.666666666668,
+    "clip": 150,
+    "maxDelta": 1
+  }
+}

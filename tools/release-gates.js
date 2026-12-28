@@ -71,6 +71,7 @@ function build(options) {
         && tactical.rulesRevision === RULES_REVISION && tactical.ok === true
         && tactical.evalFile === path.basename(evalFile);
     const evalData = evalFile && fs.existsSync(evalFile) ? read(evalFile) : null;
+    const evalSha256 = evalData ? hashFile(evalFile) : null;
     const strategicSpeedPass = evalData?.format === 'js-russian-draughts-strategic-v1'
         && evalReport?.speed?.candidate?.nps >= 250000
         && evalReport.speed.candidate.nps >= evalReport.speed.baseline.nps * 0.35;
@@ -79,11 +80,15 @@ function build(options) {
     const evalBaselinePass = !evalBaselineFile || fs.existsSync(evalBaselineFile)
         && evalReport?.baseline === path.basename(evalBaselineFile)
         && evalReport?.baselineSha256 === hashFile(evalBaselineFile);
+    const evalTimePass = !options.evalTimeMs || evalReport?.timeMs === options.evalTimeMs
+        && evalReport.openingSplit?.uniquePositions === true && evalReport.skipForcedSearch === true
+        && evalReport.sprt?.games % 2 === 0;
     const evalPass = accepted(evalReport) && evalReport.kind === 'eval' && evalFile && fs.existsSync(evalFile)
         && evalData?.rulesRevision === RULES_REVISION
         && evalReport.candidate === path.basename(evalFile)
-        && evalReport.candidateSha256 === hashFile(evalFile)
-        && validationPass && tacticalPass && evalSpeedPass && evalBaselinePass;
+        && evalReport.candidateSha256 === evalSha256
+        && validation?.modelSha256 === evalSha256 && tactical?.evalSha256 === evalSha256
+        && validationPass && tacticalPass && evalSpeedPass && evalBaselinePass && evalTimePass;
     const threadsPass = parallel?.format === 'js-russian-draughts-parallel-gate-v3'
         && parallel.rulesRevision === RULES_REVISION
         && parallel.mode === 'root-work-stealing' && parallel.passed === true
@@ -157,9 +162,12 @@ function main() {
         validationReport: cli['validation-report'] && path.resolve(cli['validation-report']),
         tacticalReport: cli['tactical-report'] && path.resolve(cli['tactical-report']),
         evalBaselineFile: cli['eval-baseline-file'],
+        evalTimeMs: cli['eval-time-ms'] === undefined ? undefined : Number(cli['eval-time-ms']),
         parallelReport: cli['parallel-report'] && path.resolve(cli['parallel-report']),
         tablebaseReport: cli['tablebase-report'] && path.resolve(cli['tablebase-report']),
         bookFile: cli['book-file'], evalFile: cli['eval-file'], tablebaseFile: cli['tablebase-file'] };
+    if (options.evalTimeMs !== undefined && !(Number.isFinite(options.evalTimeMs) && options.evalTimeMs > 0))
+        throw new RangeError('--eval-time-ms must be finite and positive');
     let gates = build(options);
     if (cli['prefer-tablebase-report'] && cli['prefer-tablebase-file']) {
         const preferred = build({ ...options,

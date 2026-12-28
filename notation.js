@@ -52,7 +52,20 @@ function formatPosition(pos) {
 }
 
 function findLegalMove(pos, text, list = new MoveList()) {
-    const squares = String(text).toLowerCase().match(/[a-h][1-8]/g);
+    const input = String(text).toLowerCase();
+    // Legacy bestMove lists victims in board order, not landing order.
+    // Only accept the exact serialization of a legal move.
+    if (input.includes('(') || input.includes(')')) {
+        const legacy = input.trim();
+        generateAllMoves(pos, pos.sideToMove, list);
+        for (let i = 0; i < list.count; i++) {
+            const lo = list.lo[i], hi = list.hi[i];
+            if ((hi & (hi - 1)) && move64ToString(lo, hi).toLowerCase() === legacy)
+                return { lo, hi };
+        }
+        return null;
+    }
+    const squares = input.match(/[a-h][1-8]/g);
     if (!squares || squares.length < 2) return null;
     const from = NAME_TO_SQUARE.get(squares[0]);
     const to = NAME_TO_SQUARE.get(squares[squares.length - 1]);
@@ -68,7 +81,7 @@ function findLegalMove(pos, text, list = new MoveList()) {
             for (let row = ac.row + dr, col = ac.col + dc;
                 row !== bc.row; row += dr, col += dc) {
                 const square = coordsToSquare(row, col);
-                if (square >= 0 && pos.getPiece(square) !== 0) routeMask |= SQUARE_BB[square];
+                if (square >= 0 && square !== from && pos.getPiece(square) !== 0) routeMask |= SQUARE_BB[square];
             }
         }
         routeMask |= 0;

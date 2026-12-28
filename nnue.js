@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const { lsb } = require('./bitboard.js');
-const { Position } = require('./position.js');
+const { Position, MAX_HISTORY, MAX_CAP_PER_MOVE } = require('./position.js');
 const { WHITE_KING, BLACK_KING } = require('./types.js');
 const { RULES_REVISION } = require('./tablebase.js');
 
@@ -43,6 +43,23 @@ function activeFeatures(pos, out = [], featureSet = FEATURE_ABSOLUTE, perspectiv
     return out;
 }
 
+// Combine the square and role features once, with both perspectives
+// contiguous. Two signed 16-bit weights need a wider sum.
+function foldedWeights(e) {
+    const h = e.hidden, weights = new Int32Array(128 * 2 * h);
+    for (let i = 0; i < 128; i++) {
+        for (let side = 0; side < 2; side++) {
+            const role = (i >>> 5) ^ (side * 2);
+            const square = (i & 31) ^ (side * 31);
+            const src = (role * 32 + square) * h, bias = (128 + role) * h;
+            const dst = (2 * i + side) * h;
+            for (let j = 0; j < h; j++)
+                weights[dst + j] = e.inputWeights[src + j] + e.inputWeights[bias + j];
+        }
+    }
+    return weights;
+}
+
 class NnueEvaluator {
     constructor(model) {
         const formats = ['js-russian-draughts-nnue-v1', 'js-russian-draughts-nnue-q1',
@@ -67,6 +84,8 @@ class NnueEvaluator {
         this.accumulator = this.quantized ? new Int32Array(this.hidden * this.perspectives)
             : new Float32Array(this.hidden * this.perspectives);
         this.features = [];
+        this.folded = this.quantized && this.sideRelative && this.hidden <= 32
+            ? foldedWeights(this) : null;
     }
     static load(filename) { return new NnueEvaluator(JSON.parse(fs.readFileSync(filename, 'utf8'))); }
     evaluate(pos) {
@@ -108,30 +127,33 @@ class NnuePosition extends Position {
         this.nnueEvaluator = evaluator;
         const Accumulator = evaluator.quantized ? Int32Array : Float32Array;
         this.nnueAccumulator = new Accumulator(evaluator.hidden * evaluator.perspectives);
-        // A move changes at most source + destination + 12 captured pieces +
-        // side-to-move. Recording those sparse deltas is cheaper than copying
-        // the complete accumulator at every node, especially for wider nets.
-        this._nnueDeltaFeature = new Uint16Array(512 * 64);
-        this._nnueDeltaPerspective = new Uint8Array(512 * 64);
-        this._nnueDeltaSign = new Int8Array(512 * 64);
-        this._nnueDeltaCount = new Uint8Array(512);
+        if (evaluator.folded) {
+            this._frames = new Array(MAX_HISTORY + 1);
+            this._frames[0] = this.nnueAccumulator;
+        } else {
+            this._nnueDeltaFeature = new Uint16Array(MAX_HISTORY * 64);
+            this._nnueDeltaPerspective = new Uint8Array(MAX_HISTORY * 64);
+            this._nnueDeltaSign = new Int8Array(MAX_HISTORY * 64);
+            this._nnueDeltaCount = new Uint8Array(MAX_HISTORY);
+        }
         this._nnueFeatures = [];
         this.refreshAccumulator();
     }
     static from(position, evaluator) {
         const result = new NnuePosition(evaluator);
-        result.b.set(position.b);
-        result.pieceList[0].set(position.pieceList[0]); result.pieceList[1].set(position.pieceList[1]);
-        result.pieceIndex[0].set(position.pieceIndex[0]); result.pieceIndex[1].set(position.pieceIndex[1]);
-        result.pieceCount[0] = position.pieceCount[0]; result.pieceCount[1] = position.pieceCount[1];
-        result.sideToMove = position.sideToMove; result.key = position.key; result.keyHi = position.keyHi;
-        result.reversiblePly = position.reversiblePly; result._historyPly = 0;
+        position._copyInto(result);
         result.refreshAccumulator();
         return result;
     }
     refreshAccumulator() {
         const evaluator = this.nnueEvaluator;
         if (!evaluator || !this.nnueAccumulator) return;
+        if (this._frames) {
+            // Earlier moves may belong to a different evaluator.
+            this._firstFrame = this._historyPly;
+            this.nnueAccumulator = this._frames[this._historyPly] ??=
+                new Int32Array(evaluator.hidden * 2);
+        }
         for (let perspective = 0; perspective < evaluator.perspectives; perspective++) {
             this.nnueAccumulator.set(evaluator.hiddenBias, perspective * evaluator.hidden);
             const features = activeFeatures(this, this._nnueFeatures, evaluator.featureSet, perspective);
@@ -193,6 +215,22 @@ class NnuePosition extends Position {
     }
     doMove(from, to, capturedSq, capturedCount, promo) {
         const ply = this._historyPly;
+        if (this._frames) {
+            super.doMove(from, to, capturedSq, capturedCount, promo);
+            const prev = this.nnueAccumulator, n = prev.length;
+            const next = this._frames[ply + 1] ??= new Int32Array(n);
+            const w = this.nnueEvaluator.folded;
+            const src = ((this._histMovingPiece[ply] - 1) * 32 + from) * n;
+            const dst = ((this.getPiece(to) - 1) * 32 + to) * n;
+            for (let j = 0; j < n; j++) next[j] = prev[j] + w[dst + j] - w[src + j];
+            for (let i = 0; i < capturedCount; i++) {
+                const k = ply * MAX_CAP_PER_MOVE + i;
+                const offset = ((this._histCapturedPiece[k] - 1) * 32 + this._histCapturedSq[k]) * n;
+                for (let j = 0; j < n; j++) next[j] -= w[offset + j];
+            }
+            this.nnueAccumulator = next;
+            return;
+        }
         let delta = 0;
         const moving = this.getPiece(from);
         delta = this._recordPiece(ply, delta, moving, from, -1);
@@ -209,7 +247,14 @@ class NnuePosition extends Position {
     }
     undoMove() {
         super.undoMove();
+        if (this._frames) {
+            if (this._historyPly < this._firstFrame) return this.refreshAccumulator();
+            this.nnueAccumulator = this._frames[this._historyPly];
+            return;
+        }
         const ply = this._historyPly, offset = ply * 64, count = this._nnueDeltaCount[ply];
+        // Moves inherited from a different evaluator have no deltas for this network.
+        if (!count) return this.refreshAccumulator();
         for (let i = count - 1; i >= 0; i--)
             this._addFeature(this._nnueDeltaFeature[offset + i], -this._nnueDeltaSign[offset + i],
                 this._nnueDeltaPerspective[offset + i]);

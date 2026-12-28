@@ -8,8 +8,10 @@ const { NnueEvaluator } = require('../nnue.js');
 const { evaluate } = require('../evaluate.js');
 const { createClassicalEvaluator } = require('../evaluator-loader.js');
 const { RULES_REVISION } = require('../tablebase.js');
+const { sha256 } = require('./sprt-match.js');
 
 async function validate(modelFile, dataset, baselineFile = null) {
+    const modelSha256 = sha256(modelFile);
     const nnue = NnueEvaluator.load(modelFile);
     const classicalEvaluator = baselineFile
         ? createClassicalEvaluator(JSON.parse(fs.readFileSync(baselineFile, 'utf8'))) : evaluate;
@@ -37,7 +39,8 @@ async function validate(modelFile, dataset, baselineFile = null) {
     const covariance = sumXY - sumX * sumY / count;
     const correlation = covariance / Math.sqrt((sumXX - sumX * sumX / count) * (sumYY - sumY * sumY / count));
     return { format: 'js-russian-draughts-nnue-validation-v1', rulesRevision: RULES_REVISION,
-        model: modelFile, dataset, baseline: baselineFile ? path.basename(baselineFile) : 'evaluate.js', positions: count,
+        model: modelFile, modelSha256, dataset,
+        baseline: baselineFile ? path.basename(baselineFile) : 'evaluate.js', positions: count,
         mse: squared / count, mae: absolute / count, correlation,
         baselines: { zeroMse: zeroSquared / count, classicalMse: classicalSquared / count },
         improvementVsZero: 1 - squared / zeroSquared,

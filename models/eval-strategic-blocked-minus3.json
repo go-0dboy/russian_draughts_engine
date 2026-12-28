@@ -1,0 +1,67 @@
+{
+  "format": "js-russian-draughts-strategic-v1",
+  "version": "1-domain-blocked-minus3",
+  "rulesRevision": 2,
+  "psqt": {
+    "format": "js-russian-draughts-psqt-v1",
+    "version": 1,
+    "rulesRevision": 2,
+    "man": [
+      129,
+      133,
+      152,
+      96,
+      116,
+      86,
+      95,
+      87,
+      102,
+      100,
+      94,
+      95,
+      89,
+      93,
+      95,
+      107
+    ],
+    "king": [
+      299,
+      269,
+      317,
+      294,
+      280,
+      294,
+      303,
+      313,
+      286,
+      325,
+      290,
+      316,
+      320,
+      299,
+      337,
+      304
+    ],
+    "tempo": 21,
+    "equalKingsScale": 0.1
+  },
+  "weights": {
+    "manMobility": 1,
+    "kingMobility": 0.25,
+    "connected": 1,
+    "isolated": -1,
+    "centerMen": 2,
+    "centerControl": 0.5,
+    "passedProgress": 3,
+    "promotionThreat": 4,
+    "blocked": -3,
+    "blockade": 2,
+    "flankBalance": -1,
+    "largestGroup": 1,
+    "backRank": 0.5
+  },
+  "training": {
+    "kind": "single-weight-ablation",
+    "base": "eval-strategic-domain-v1.json"
+  }
+}

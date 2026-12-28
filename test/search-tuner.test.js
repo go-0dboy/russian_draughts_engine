@@ -72,6 +72,8 @@ test('search promotion fails closed and is bound to candidate and baseline hashe
     fs.writeFileSync(candidate, JSON.stringify({ ...active, aspirationInitialWindow: 28 }));
     const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
     const data = { format: 'js-russian-draughts-sprt-v2', kind: 'search', timeMs: 250,
+        rulesRevision: require('../tablebase.js').RULES_REVISION, openingSplit: { mode: 'validation' },
+        evalSha256: hash(path.resolve(__dirname, '..', require('../release-gates.json').eval.file)),
         candidateSha256: hash(candidate), baselineSha256: hash(baseline),
         sprt: { status: 'continue', games: 100, score: 0.52, llr: 0.2 },
         speed: { baseline: { nps: 1000 }, candidate: { nps: 900 } } };

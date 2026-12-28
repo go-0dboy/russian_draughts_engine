@@ -26,7 +26,7 @@ async function handle(line) {
     try {
         if (command === 'hub') {
             hubMode = true;
-            send('id name="JS Russian Draughts" version=0.4.0 author="OpenAI + project author"');
+            send(`id name="JS Russian Draughts" version=${require('./package.json').version} author="OpenAI + project author"`);
             send('param name=variant value=russian type=enum values="russian"');
             send('param name=hash value=32 type=int min=1 max=1024');
             send('wait');

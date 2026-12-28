@@ -8,6 +8,7 @@ const { MoveList, generateAllMoves } = require('../movegen.js');
 const { createPsqtEvaluator } = require('../evaluate-psqt.js');
 const { createStrategicEvaluator } = require('../evaluate-strategic.js');
 const { RULES_REVISION } = require('../tablebase.js');
+const { sha256 } = require('./sprt-match.js');
 
 async function targetMetrics(input, baseline, candidate) {
     let samples = 0, baseSquared = 0, nextSquared = 0, baseAbsolute = 0, nextAbsolute = 0;
@@ -26,13 +27,15 @@ async function targetMetrics(input, baseline, candidate) {
             mae: (baseAbsolute - nextAbsolute) / baseAbsolute } };
 }
 
-async function policyMetrics(input, baseline, candidate) {
+async function policyMetrics(input, baseline, candidate, exclude = null) {
     const list = new MoveList();
     let positions = 0, visits = 0, baseMatches = 0, nextMatches = 0, forced = 0;
     const reader = readline.createInterface({ input: fs.createReadStream(input), crlfDelay: Infinity });
     for await (const line of reader) {
         if (!line.trim()) continue;
-        const item = JSON.parse(line), position = parsePosition(item.fen);
+        const item = JSON.parse(line);
+        if (exclude?.has(item.fen)) continue;
+        const position = parsePosition(item.fen);
         generateAllMoves(position, position.sideToMove, list);
         if (list.count <= 1) { forced++; continue; }
         let baseIndex = 0, nextIndex = 0, baseScore = -Infinity, nextScore = -Infinity;
@@ -65,7 +68,8 @@ async function main() {
     const model = JSON.parse(fs.readFileSync(modelFile, 'utf8'));
     const baseline = createPsqtEvaluator(model.psqt), candidate = createStrategicEvaluator(model);
     const report = { format: 'js-russian-draughts-strategic-validation-v1', rulesRevision: RULES_REVISION,
-        model: path.basename(modelFile), targets: await targetMetrics(targets, baseline, candidate),
+        model: path.basename(modelFile), modelSha256: sha256(modelFile),
+        targets: await targetMetrics(targets, baseline, candidate),
         policy: await policyMetrics(policy, baseline, candidate) };
     const temp = output + '.tmp'; fs.writeFileSync(temp, JSON.stringify(report, null, 2) + '\n'); fs.renameSync(temp, output);
     console.log(JSON.stringify(report, null, 2));

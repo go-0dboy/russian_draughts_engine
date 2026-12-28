@@ -13,9 +13,29 @@ const MAX_PLY = 128;
 const CAPTURE_FLAG = 1 << 10;
 const PROMO_FLAG = 1 << 11;
 const MATE_BOUND = VALUE_MATE - MAX_PLY;
+const LONG_DIAGONAL = 0x11224488, LONG_CORNERS = 0x10000008;
+
+// Board keys intentionally ignore the draw clock for repetition detection.
+// Search bounds, however, depend on the number of reversible plies left.
+function ttHigh(position, salt) {
+    let high = position.keyHi ^ salt ^ Math.imul(position.reversiblePly, 0x9e3779b1);
+    // Bounds can depend on which boards have already occurred, even at
+    // identical draw clocks. Include only known history since the last reset.
+    if (position.reversiblePly) {
+        const n = position._historyPly;
+        for (let i = Math.max(0, n - position.reversiblePly); i < n; i++) {
+            high = Math.imul(high ^ position._histKey[i], 0x85ebca6b);
+            high = Math.imul(high ^ position._histKeyHi[i], 0xc2b2ae35);
+        }
+    }
+    return high >>> 0;
+}
 
 class Searcher {
     constructor(ttMb = 32, evaluator = evaluate, options = {}) {
+        this.profile = options.profile === undefined ? 'auto' : options.profile;
+        if (!['auto', 'fixed', 'timed'].includes(this.profile))
+            throw new RangeError('Search profile must be auto, fixed or timed');
         this.evaluateFn = evaluator;
         this.tablebase = options.tablebase || null;
         this.tablebaseMaxPieces = this.tablebase ? this.tablebase.maxPieces : 0;
@@ -29,10 +49,19 @@ class Searcher {
         this.rootTtMove = options.rootTtMove === true;
         this.searchParameters = resolveSearchParameters({ ...SEARCH_CONFIG, ...options });
         Object.assign(this, this.searchParameters);
+        this.quietOffer = options.quietOffer === true;
+        this.selective = options.selectiveV1 === true;
+        this.verifySwing = this.selective || options.verifySwing === true;
+        this.protectPromotion = this.selective || options.protectPromotion === true;
+        this.protectOffer = this.selective || options.protectOffer === true;
+        this.extendCapture = this.selective || options.extendCapture === true;
+        this.extendPromotion = this.selective || options.extendPromotion === true;
         this.activeMaxExtensions = this.maxExtensions;
         this.activeLmrMinDepth = this.lmrMinDepth;
         this.activeLmrMoveIndex = this.lmrMoveIndex;
         this.tt = new TranspositionTable(ttMb);
+        this.freshBounds = options.freshBounds === true;
+        if (this.freshBounds && this.tt.shared) throw Error('freshBounds requires a private TT');
         // Diagnostic ablation only; not a tunable playing-strength parameter.
         if (options.useTT === false) {
             this.tt.probe = () => -1;
@@ -50,12 +79,24 @@ class Searcher {
         this.pvLo = new Int32Array(MAX_PLY * MAX_PLY);
         this.pvHi = new Int32Array(MAX_PLY * MAX_PLY);
         this.pvLength = new Uint8Array(MAX_PLY);
+        this.offersSearched = 0;
+        this.lmrReductions = this.lmrResearches = 0;
         this.nodes = this.qnodes = this.ttHits = this.tbHits = this.cutoffs = 0;
         this.stop = false;
         this.rootOffset = options.rootOffset | 0;
         this.ttSalt = 0;
         this.deadline = Infinity;
         this.stopSignal = null;
+    }
+
+    _newTTSearch(generation) {
+        // A byte generation wraps. Retain occupied slots as old move hints.
+        if (this.freshBounds && this.tt.generation === 254) {
+            const age = this.tt.age;
+            for (let i = 0; i < age.length; i++) if (age[i]) age[i] = 255;
+            this.tt.generation = 255; // reserve age 255 for stale entries
+        }
+        this.tt.newSearch(generation);
     }
 
     clear(clearTable = true) {
@@ -70,8 +111,11 @@ class Searcher {
         return this.tablebase ? TablebaseSearchPosition.from(position, pieceSquare) : SearchPosition.from(position, pieceSquare);
     }
     _configureForTime(timeMs) {
-        const timed = Number.isFinite(timeMs) && this.adaptiveTimeManagement;
-        this.activeMaxExtensions = timed ? 0 : this.maxExtensions;
+        const timed = this.profile === 'timed' || (this.profile === 'auto'
+            && Number.isFinite(timeMs) && this.adaptiveTimeManagement);
+        this.activeProfile = timed ? 'timed' : 'fixed';
+        this.selectiveExtensions = this.extendCapture || this.extendPromotion;
+        this.activeMaxExtensions = timed && !this.selectiveExtensions ? 0 : this.maxExtensions;
         this.activeLmrMinDepth = timed ? this.timedLmrMinDepth : this.lmrMinDepth;
         this.activeLmrMoveIndex = timed ? this.timedLmrMoveIndex : this.lmrMoveIndex;
     }
@@ -91,9 +135,11 @@ class Searcher {
         position = this._preparePosition(position);
         this._configureForTime(timeMs);
         this.deadline = Number.isFinite(timeMs) ? start + Math.max(1, timeMs) : Infinity;
+        this.offersSearched = 0;
+        this.lmrReductions = this.lmrResearches = 0;
         this.nodes = this.qnodes = this.ttHits = this.tbHits = this.cutoffs = 0;
         this.stop = Boolean(this.stopSignal && Atomics.load(this.stopSignal, 0));
-        this.ttSalt = ttSalt | 0; this.tt.newSearch();
+        this.ttSalt = ttSalt | 0; this._newTTSearch();
         position.doMove64(lo, hi);
         let score, exact = !Number.isFinite(alpha);
         try {
@@ -127,11 +173,13 @@ class Searcher {
         const timeMs = options.timeMs ?? Infinity;
         this._configureForTime(timeMs);
         this.deadline = Number.isFinite(timeMs) ? start + Math.max(1, timeMs) : Infinity;
+        this.offersSearched = 0;
+        this.lmrReductions = this.lmrResearches = 0;
         this.nodes = this.qnodes = this.ttHits = this.tbHits = this.cutoffs = 0;
         this.stop = Boolean(this.stopSignal && Atomics.load(this.stopSignal, 0));
-        this.tt.newSearch();
+        this._newTTSearch(options.ttGeneration);
         let result = { moveLo: 0, moveHi: 0, score: 0, depth: 0, nodes: 0, pv: [] };
-        let previousScore = 0;
+        let previousScore = 0, verified = false;
         for (let depth = 1; depth <= maxDepth; depth++) {
             const useAspiration = this.aspirationEnabled && depth >= this.aspirationMinDepth;
             let delta = useAspiration ? this.aspirationInitialWindow : VALUE_INFINITE;
@@ -154,17 +202,35 @@ class Searcher {
                 break;
             }
             if (this.stop) break;
+            let completedPv;
+            // Verify a large swing once per search, within the original clock.
+            // A separate TT namespace keeps reduced bounds out of the verification.
+            if (this.verifySwing && !verified && depth >= 6 && Math.abs(iteration.score - previousScore) >= 100
+                && Math.abs(iteration.score) < MATE_BOUND && this.lmr) {
+                completedPv = this._getPv(0);
+                verified = true;
+                const salt = this.ttSalt;
+                this.ttSalt ^= 0x51ec71;
+                this.lmr = false;
+                try {
+                    const check = this._root(position, depth, -VALUE_INFINITE, VALUE_INFINITE);
+                    if (!this.stop) iteration = check;
+                } finally {
+                    this.lmr = true;
+                    this.ttSalt = salt;
+                }
+            }
             previousScore = iteration.score;
             const elapsed = performance.now() - start;
             result = { ...iteration, depth, nodes: this.nodes, qnodes: this.qnodes,
                 ttHits: this.ttHits, tbHits: this.tbHits, cutoffs: this.cutoffs, timeMs: elapsed,
                 nps: elapsed > 0 ? Math.round(this.nodes * 1000 / elapsed) : 0,
-                hashfull: this.tt.hashfull(), pv: this._getPv(0) };
+                hashfull: this.tt.hashfull(), pv: this.stop && completedPv ? completedPv : this._getPv(0) };
             if (options.onInfo) options.onInfo(result);
             // If every depth-1 child was resolved by the tablebase, the root
             // result is already exact and deeper iterative searches are redundant.
             if (depth === 1 && this.nodes > 0 && this.tbHits === this.nodes) break;
-            if (Math.abs(result.score) >= MATE_BOUND || performance.now() >= this.deadline) break;
+            if (this.stop || Math.abs(result.score) >= MATE_BOUND || performance.now() >= this.deadline) break;
         }
         return result;
     }
@@ -175,7 +241,7 @@ class Searcher {
         generateAllMoves(position, position.sideToMove, list);
         this.pvLength[0] = 0;
         if (list.count === 0) return { moveLo: 0, moveHi: 0, score: -VALUE_MATE };
-        const ttKeyHi = (position.keyHi ^ this.ttSalt) >>> 0;
+        const ttKeyHi = ttHigh(position, this.ttSalt);
         const rootEntry = this.tt.shared ? this.tt.probeEntry(position.key, ttKeyHi) : null;
         const hit = this.tt.shared ? (rootEntry ? 0 : -1) : this.tt.probe(position.key, ttKeyHi);
         const ttLo = hit >= 0 ? (rootEntry ? rootEntry.moveLo : this.tt.shared ? 0 : this.tt.moveLo[hit]) : 0;
@@ -215,7 +281,7 @@ class Searcher {
         if ((this.nodes & 1023) === 0 && (performance.now() >= this.deadline
             || this.stopSignal && Atomics.load(this.stopSignal, 0))) this.stop = true;
         if (this.stop) return 0;
-        if (position.isRepetition()) return 0;
+        if (position.reversiblePly >= 8 && position.isRepetition(3)) return 0;
         if (position.reversiblePly >= 30) return 0;
         if (this.tablebase) {
             const pieceTotal = position.pieceTotal !== undefined ? position.pieceTotal
@@ -236,7 +302,8 @@ class Searcher {
         }
         if (ply >= MAX_PLY - 1) return this._staticEval(position);
         const alphaOrig = alpha;
-        const ttKeyHi = (position.keyHi ^ this.ttSalt) >>> 0;
+        // A capture after an offer must not reuse a bound that permits another offer.
+        const ttKeyHi = ttHigh(position, this.quietOffer && depth < 0 ? this.ttSalt ^ 0x37e4a521 : this.ttSalt);
         const entry = this.tt.shared ? this.tt.probeEntry(position.key, ttKeyHi) : null;
         const hit = this.tt.shared ? (entry ? 0 : -1) : this.tt.probe(position.key, ttKeyHi);
         let ttLo = 0, ttHi = 0;
@@ -244,7 +311,8 @@ class Searcher {
             if (!this.tt.shared || entry) {
                 this.ttHits++; ttLo = entry ? entry.moveLo : this.tt.moveLo[hit]; ttHi = entry ? entry.moveHi : this.tt.moveHi[hit];
                 const ttDepth = entry ? entry.depth : this.tt.depth[hit];
-                if (!pvNode && ttDepth >= depth) {
+                if (!pvNode && ttDepth >= depth &&
+                    (!this.freshBounds || this.tt.age[hit] === this.tt.generation)) {
                     const value = fromTT(entry ? entry.value : this.tt.value[hit], ply), flag = entry ? entry.flag : this.tt.flag[hit];
                     if (flag === TT_EXACT || flag === TT_LOWER && value >= beta || flag === TT_UPPER && value <= alpha) return value;
                 }
@@ -256,7 +324,11 @@ class Searcher {
         const captures = (list.lo[0] & CAPTURE_FLAG) !== 0;
         const threatNode = depth === 0 && !captures && this.threatQuiescence
             && hasCapture(position, position.sideToMove ^ 1);
-        if (depth <= 0 && !captures && !threatNode) return this._staticEval(position);
+        if (depth <= 0 && !captures && !threatNode) {
+            const stand = this._staticEval(position);
+            if (!this.quietOffer || depth < 0 || stand >= beta || ply >= MAX_PLY - 2) return stand;
+            return this._quietOffers(position, list, ply, alpha, beta, stand);
+        }
         if (depth <= 0) this.qnodes++;
         let staticEval = null;
         if (!captures && depth > 0 && !pvNode && Math.abs(alpha) < MATE_BOUND && Math.abs(beta) < MATE_BOUND) {
@@ -277,7 +349,8 @@ class Searcher {
         this._order(list, ttLo, ttHi, ply, 0, 0, previousMoveIndex);
         let best = -VALUE_INFINITE, bestLo = 0, bestHi = 0;
         const canExtend = depth > 0 && extensions < this.activeMaxExtensions;
-        const forcedNode = canExtend && this.forcedExtensions && list.count === 1;
+        const forcedNode = canExtend && this.forcedExtensions && list.count === 1
+            && (!this.selectiveExtensions || this.extendCapture && captures && pvNode);
         const baseNextDepth = depth > 0 ? depth - 1 : threatNode ? -1 : depth;
         for (let i = 0; i < list.count; i++) {
             const lo = list.lo[i], hi = list.hi[i], quiet = (lo & CAPTURE_FLAG) === 0;
@@ -293,17 +366,25 @@ class Searcher {
                     if (staticEval + margin <= alpha) continue;
                 }
             }
-            const extension = forcedNode || canExtend && this.promotionExtensions && (lo & PROMO_FLAG) !== 0 ? 1 : 0;
+            const extension = forcedNode || canExtend && this.promotionExtensions && (!this.selectiveExtensions || this.extendPromotion && pvNode) && (lo & PROMO_FLAG) !== 0 ? 1 : 0;
             const nextDepth = baseNextDepth + extension, nextExtensions = extensions + extension;
             position.doMove64(lo, hi);
             let score;
             if (i === 0) score = -this._negamax(position, nextDepth, -beta, -alpha, ply + 1, pvNode, nextExtensions, moveIndex);
             else {
-                const reduction = this.lmr && !pvNode && quiet && depth >= this.activeLmrMinDepth && i >= this.activeLmrMoveIndex
+                let reduction = this.lmr && !pvNode && quiet && depth >= this.activeLmrMinDepth && i >= this.activeLmrMoveIndex
                     ? Math.min(this.lmrMaxReduction, depth >= this.lmrDeepDepth && i >= this.lmrDeepMoveIndex
                         ? this.lmrDeepReduction : this.lmrBaseReduction) : 0;
+                if (reduction && (this.protectPromotion || this.protectOffer)) {
+                    if (this.protectPromotion && (lo & PROMO_FLAG)) reduction = 0;
+                    else if (this.protectOffer && depth <= 4 && reduction > 1 && hasCapture(position, position.sideToMove)) reduction = 1;
+                }
+                if (reduction) this.lmrReductions++;
                 score = -this._negamax(position, nextDepth - reduction, -alpha - 1, -alpha, ply + 1, false, nextExtensions, moveIndex);
-                if (score > alpha && reduction) score = -this._negamax(position, nextDepth, -alpha - 1, -alpha, ply + 1, false, nextExtensions, moveIndex);
+                if (score > alpha && reduction) {
+                    this.lmrResearches++;
+                    score = -this._negamax(position, nextDepth, -alpha - 1, -alpha, ply + 1, false, nextExtensions, moveIndex);
+                }
                 if (score > alpha && score < beta) score = -this._negamax(position, nextDepth, -beta, -alpha, ply + 1, true, nextExtensions, moveIndex);
             }
             position.undoMove();
@@ -327,6 +408,34 @@ class Searcher {
         }
         const flag = best <= alphaOrig ? TT_UPPER : best >= beta ? TT_LOWER : TT_EXACT;
         this.tt.store(position.key, ttKeyHi, depth, toTT(best, ply), flag, bestLo, bestHi);
+        return best;
+    }
+
+    _quietOffers(position, list, ply, alpha, beta, best) {
+        const replies = this.lists[ply + 1];
+        alpha = Math.max(alpha, best);
+        for (let i = 0; i < list.count; i++) {
+            const lo = list.lo[i], hi = list.hi[i];
+            position.doMove64(lo, hi);
+            let score;
+            try {
+                if (!hasCapture(position, position.sideToMove)) continue;
+                generateAllMoves(position, position.sideToMove, replies);
+                const offered = 1 << ((lo >>> 5) & 31);
+                if (replies.count !== 1 || !(replies.hi[0] & offered)) continue;
+                this.offersSearched++;
+                score = -this._negamax(position, -1, -beta, -alpha, ply + 1, true, 0);
+            } finally {
+                position.undoMove();
+            }
+            if (this.stop) return 0;
+            if (score > best) best = score;
+            if (score > alpha) {
+                this._updatePv(ply, lo, hi);
+                alpha = score;
+                if (alpha >= beta) break;
+            }
+        }
         return best;
     }
 
@@ -362,6 +471,12 @@ class Searcher {
     _correctionIndex(position) { return (position.key >>> 0) % this.correction.length; }
 
     _staticEval(position, corrected = true) {
+        // In a quiet lone-king ending only a corner on the long diagonal
+        // can trap a king. Leave these exceptions and captures to search.
+        const b = position.b;
+        if (!(b[0] | b[2]) && b[1] && b[3] && !(b[1] & (b[1] - 1)) && !(b[3] & (b[3] - 1))
+            && (!((b[1] | b[3]) & LONG_CORNERS) || !((b[1] & LONG_DIAGONAL) && (b[3] & LONG_DIAGONAL)))
+            && !hasCapture(position, position.sideToMove)) return 0;
         const value = this.evaluateFn(position);
         if (!corrected || !this.correctionHistory) return value;
         return value + Math.trunc(this.correction[this._correctionIndex(position)] / this.correctionHistoryScale);

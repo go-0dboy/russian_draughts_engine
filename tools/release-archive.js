@@ -1,0 +1,16 @@
+'use strict';
+const path = require('node:path');
+const fs = require('node:fs');
+const { execFileSync } = require('node:child_process');
+const { name, version } = require('../package.json');
+const root = path.resolve(__dirname, '..');
+const folder = name;
+const archive = path.join(root, 'dist', name + '-v' + version + '.tar.gz');
+const options = { cwd: root, stdio: 'inherit', env: { ...process.env, COPYFILE_DISABLE: '1', LC_ALL: 'C' } };
+const output = path.join(root, 'dist', folder);
+execFileSync(process.execPath, ['tools/build-release.js', '--output', output], options);
+execFileSync(process.execPath, [path.join(output, 'verify-release.js')], options);
+const temp = archive + '.tmp';
+execFileSync('tar', ['-czf', temp, '-C', 'dist', folder], options);
+fs.renameSync(temp, archive);
+console.log(archive);

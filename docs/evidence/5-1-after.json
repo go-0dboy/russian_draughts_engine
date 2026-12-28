@@ -1,0 +1,1468 @@
+{
+  "round": "after",
+  "input": {
+    "cpu": "Intel(R) Core(TM) i5-5257U CPU @ 2.70GHz",
+    "arch": "x64",
+    "platform": "darwin",
+    "node": "v24.21.0",
+    "model": "2ef3f4191772ad96ca736c1a35f1028c247a420a583952ec649ea25c1c83198f",
+    "hashes": {
+      "bitboard.js": "a1ee6d8be84823fbc2fe5a43029eacac33db20609f5d17db7158003f64cd8397",
+      "book.js": "c47fe83513bb593dbb9fa9e46af5494eb25ed171c8bc9caf819efa2f50c122fa",
+      "engine.js": "b5878ef5e00acc30d88d75ded7211b6d8ab14de27d4838aef16512fc1a21e9ec",
+      "evaluate-blockade.js": "62af27f8e0a77baaf69eb7f1ce547c20eeac9b167db480b1f4bc03b883fb813c",
+      "evaluate-passage.js": "aeaec88db9743f4bbec1877a70b07d7512b6b5c8cfd9e64ecd1abdd2730dee93",
+      "evaluate-pattern.js": "77a19ccc46cd0265031a272126975ef17af0ade214d0d0ab2fcda98ca5272740",
+      "evaluate-psqt.js": "6ec3db80e352e905df41f8be7c822c7b7316bbe006b5e3e91b9f69c4bfebe782",
+      "evaluate-strategic.js": "5dabbd97f14a754adf10f390fbc4bb30b69306badd8e802f59edab7df7118bd2",
+      "evaluate-v2.js": "ca25e7fa8ee1df3bfb609074f3a7ba6aa1ffdbe55aebcac2ba0d0851aa01c9ee",
+      "evaluate.js": "f820fbc62891da0aabe9d97d43b757b7d5def54b0e06845810a232718158cffd",
+      "evaluator-loader.js": "0842827ff3a73f6cc304a0baed2fd3efd6984244e77ed860d7351c6899ce8810",
+      "hub-protocol.js": "bfc8810ece0d4259c72574744bdc44a1dd17f80bf86d99340232d2dc63385614",
+      "index.js": "38f9f7adafb146c4d07ab1cb4aabe9b9943977e3eee9c6a511722d90704bbcec",
+      "lidraughts-worker.js": "ea927f8dbab2540daf4321139f182f93dfb6558a3e463bffd10ef729f248d482",
+      "lidraughts.js": "009b61d2712ec5310c582fd0e3c95e2af24c66ff2614c35023c160edb36544fc",
+      "main.js": "dc8d357c0bdcfec7a9718f90583e08a9f6f4090fca547439c72f315e448a69ce",
+      "movegen.js": "f95fd54722426c60fd197b07c05b3896cc835c5574cb05b4f6c4e2c56f3a96f0",
+      "nnue.js": "03a1bddf1341c69a1e135cd32f4d87075183305117ed1171217b6ccf17e491f2",
+      "notation.js": "eec1d8a44f9fa83042c4017b0c6644bb6e9729fa8dc1744048fbdddd2d8e8608",
+      "parallel-state.js": "afefba6a44ad74e2be3d1bae6ddb79cc7201d8326d4e8129b703f188e9335bfe",
+      "parallel-worker.js": "54e6359cae2e3ab3e802a678a153eddaf2cd98b02af3f32d44a6e94f4505289b",
+      "parallel.js": "06720a2030fc796651e2645d796ae59de22f3232b0ca518a0ffdb0fe68f6f187",
+      "pdn.js": "499c3ec462536dc52da4712563ce4e7d2ab713531e21dfd7e87564914c88758b",
+      "play-cli.js": "414787968e3d71e3fa74025ff5f22a52e60318f676ae5660d0eef73b6520fd46",
+      "policy.js": "85769a5b4e0c188d69560ea976ea93208ec441b836e59b61776e69971256adb1",
+      "position.js": "db1b22b1b1fe8b84dd535254d2ccd7fcd5f8681f4063f11dfefcf5d506265fd4",
+      "protocol.js": "e4cd04d9716628e96126e45a888a588cdc22ab311203fec6b382b7c79d98b9ce",
+      "release-gates.js": "0ae6be57f08b4a367c8fde8985a744d0a795a09449db3cc5d077354b5c97aff1",
+      "search-params.js": "f09b90c4a02135773c1acf924300739bfa0ce1f877528fabfa2d3c0134031f91",
+      "search.js": "59b7e031401eecbdfff7bdbb930f3f4a67478af022e9463cca6297cbf8313832",
+      "sprt.js": "c26084e974bed64789d045a76c1f92cb9ea90f11201652e3230adc7df889e88e",
+      "tablebase-set.js": "559fd15b084d7729ed05fb07c77af9cb30bc13441068077e63e9cf7eb2f2c246",
+      "tablebase.js": "0b9dbd2138280e75615988adc16b14cea6f422e2e5980181aea6104d16ae8e4f",
+      "tt.js": "bfab1a6a8553911a9f677df1f4b86d2669adb718edc7f42dcc0a693ec4b93da8",
+      "types.js": "ad91cfc26f42b681099cf2955986b99048bfd3386553a5a5c6e6b194efd4f28e",
+      "docs/evidence/4-2-input.json": "a17a15b0ea5f93892e2f17f3fc51bdbe2b17727ad2047015f15ee1ee1c5b0fc0",
+      "models/nnue/nnue-candidate-v2-2.json": "c8682e3cc0f94465e2c1cf4f03ceaad67652ccad5272582a650c4cb4cbe7ecc6",
+      "models/eval-strategic-domain-v1.json": "94e4d1e70cad23daa74dd709e5c3783a3a9a81245bee7a06dab93546e537e598",
+      "tools/nnue-cost.js": "4620629b0c3e0a2bade0b3ede688a61e9488d9be03f65ae7714c55fd368fc771",
+      "tools/quantize-nnue.js": "542452f16752875e8bad42e31ae335574476a42c8e4e22bfd1075e21957a7c36",
+      "config/search-config.json": "fcceb798f540bc595a63b0e1617d5458b525d8794fcdf3fa3dee8a88dee3d9e7",
+      "test/control-v1.json": "54439bf3307c124152ddc30c14a8767f5e068e9d7c26144e0a320c5be3d08bf7",
+      "test/tactical.json": "634de1769de64df37e75e1153c523486539d01099ab6aba735d27cb0cce856b4",
+      "tablebases/endgames-large/tablebases.json": "b421f546b902e6ab34405ae5e3d8ef83e02f8d172e0f8d92ce750e658831efda",
+      "tablebases/endgames-3.jstb": "44126f13b39c5a9109b6e982add20d99467e2583710dea551c55d662d45dfecd",
+      "tablebases/endgames-large/endgames-4.jstb2": "dcd0f1a5c32bffffe66e1a4d8a1244645e9348b1453addd52a53c5ed898315f5"
+    }
+  },
+  "checks": {
+    "positions": 7017,
+    "moves": 3332,
+    "quiet": 2728,
+    "captures": 604,
+    "multi": 114,
+    "promotions": 190,
+    "circle": 2,
+    "undo": 3332
+  },
+  "stats": {
+    "base": {
+      "nodes": 7539023,
+      "ms": 15028.571453000019,
+      "nps": 501646.0162948523,
+      "depth": 14.466666666666667,
+      "severe": 0
+    },
+    "q32": {
+      "nodes": 6289089,
+      "ms": 15167.218015999986,
+      "nps": 414650.1351378746,
+      "depth": 14.233333333333333,
+      "severe": 1
+    }
+  },
+  "ratio": 0.82657914479312,
+  "speedPass": false,
+  "rows": [
+    {
+      "fen": "W:Wa5,g3,h2:Bf6,g5,d2",
+      "base": {
+        "ms": 250.91237000000024,
+        "nodes": 54170,
+        "depth": 16,
+        "move": [
+          268,
+          0
+        ],
+        "score": 0
+      },
+      "q32": {
+        "ms": 250.63497900000038,
+        "nodes": 39353,
+        "depth": 15,
+        "move": [
+          268,
+          0
+        ],
+        "score": 0
+      }
+    },
+    {
+      "fen": "W:Wa5,f4,h4,g3,b2,d2,h2:Bc7,e7,d6,f6,h6,e5,d4",
+      "q32": {
+        "ms": 252.19969899999978,
+        "nodes": 22892,
+        "depth": 13,
+        "move": [
+          697,
+          0
+        ],
+        "score": 698
+      },
+      "base": {
+        "ms": 250.85926299999983,
+        "nodes": 64001,
+        "depth": 15,
+        "move": [
+          697,
+          0
+        ],
+        "score": 124
+      }
+    },
+    {
+      "fen": "W:Wh6,h4,e3,b2,d2,h2,c1,g1:Bf8,a7,c7,g7,f6,a5,c5,d4,a3",
+      "base": {
+        "ms": 250.15070399999968,
+        "nodes": 80622,
+        "depth": 13,
+        "move": [
+          763,
+          0
+        ],
+        "score": -110
+      },
+      "q32": {
+        "ms": 250.83852500000012,
+        "nodes": 78138,
+        "depth": 13,
+        "move": [
+          763,
+          0
+        ],
+        "score": -501
+      }
+    },
+    {
+      "fen": "W:Wc7,b6,h4:Bf6,g5,b4",
+      "q32": {
+        "ms": 273.68335000000025,
+        "nodes": 41169,
+        "depth": 18,
+        "move": [
+          2085,
+          0
+        ],
+        "score": 0
+      },
+      "base": {
+        "ms": 279.1253349999997,
+        "nodes": 100825,
+        "depth": 21,
+        "move": [
+          136,
+          0
+        ],
+        "score": 0
+      }
+    },
+    {
+      "fen": "W:Wd4,f4,h4,g3,b2,d2,c1,e1:Bb8,d8,f8,b6,d6,f6,a5,a3",
+      "base": {
+        "ms": 250.49750900000026,
+        "nodes": 56977,
+        "depth": 11,
+        "move": [
+          696,
+          0
+        ],
+        "score": -31
+      },
+      "q32": {
+        "ms": 253.3232710000002,
+        "nodes": 65569,
+        "depth": 11,
+        "move": [
+          696,
+          0
+        ],
+        "score": -254
+      }
+    },
+    {
+      "fen": "W:Wa3,e3,g3,h2,a1,c1,e1,g1:Bb8,d8,f8,h8,b6,h6,e5,g5",
+      "q32": {
+        "ms": 253.70049199999994,
+        "nodes": 90766,
+        "depth": 11,
+        "move": [
+          599,
+          0
+        ],
+        "score": 60
+      },
+      "base": {
+        "ms": 251.47095100000024,
+        "nodes": 92266,
+        "depth": 12,
+        "move": [
+          599,
+          0
+        ],
+        "score": 23
+      }
+    },
+    {
+      "fen": "W:Wa5,a3,g3,f2,a1,e1:Bb8,c7,g7,h6,g5,h4,c3",
+      "base": {
+        "ms": 251.6738089999999,
+        "nodes": 171516,
+        "depth": 18,
+        "move": [
+          532,
+          0
+        ],
+        "score": -299
+      },
+      "q32": {
+        "ms": 250.79178200000024,
+        "nodes": 51596,
+        "depth": 14,
+        "move": [
+          532,
+          0
+        ],
+        "score": -977
+      }
+    },
+    {
+      "fen": "W:Wa7,h4,c3,b2,d2,h2,c1,e1,g1:Bb8,d8,f8,e7,f6,a5,c5,e5,f4",
+      "q32": {
+        "ms": 262.50925199999983,
+        "nodes": 70124,
+        "depth": 12,
+        "move": [
+          664,
+          0
+        ],
+        "score": 233
+      },
+      "base": {
+        "ms": 251.26878399999987,
+        "nodes": 51362,
+        "depth": 11,
+        "move": [
+          664,
+          0
+        ],
+        "score": 29
+      }
+    },
+    {
+      "fen": "W:Wa3,e3,f2,h2,a1,e1:Bb8,f8,c7,e5,g5,h4",
+      "base": {
+        "ms": 251.87499899999966,
+        "nodes": 46090,
+        "depth": 11,
+        "move": [
+          532,
+          0
+        ],
+        "score": -29
+      },
+      "q32": {
+        "ms": 251.22662599999967,
+        "nodes": 45245,
+        "depth": 11,
+        "move": [
+          796,
+          0
+        ],
+        "score": -29
+      }
+    },
+    {
+      "fen": "W:Wh6,a3,c3,e3,b2,f2,c1,e1,g1:Bd8,f8,h8,a7,c7,e7,d6,f6,h2",
+      "q32": {
+        "ms": 255.6741089999996,
+        "nodes": 43068,
+        "depth": 10,
+        "move": [
+          532,
+          0
+        ],
+        "score": -110
+      },
+      "base": {
+        "ms": 251.54065700000046,
+        "nodes": 71998,
+        "depth": 11,
+        "move": [
+          566,
+          0
+        ],
+        "score": -53
+      }
+    },
+    {
+      "fen": "W:Wh4,c3,e3,g3,b2,h2,c1,e1:Bb8,d8,a7,d6,f6,h6,a5,e5",
+      "base": {
+        "ms": 255.19139300000006,
+        "nodes": 84151,
+        "depth": 12,
+        "move": [
+          599,
+          0
+        ],
+        "score": 25
+      },
+      "q32": {
+        "ms": 251.85944699999982,
+        "nodes": 92744,
+        "depth": 12,
+        "move": [
+          599,
+          0
+        ],
+        "score": 19
+      }
+    },
+    {
+      "fen": "W:Wd4,f4,a3,e3,a1,e1,g1:Bd8,f8,a7,b6,f6,h6,a5",
+      "q32": {
+        "ms": 250.87603600000057,
+        "nodes": 168649,
+        "depth": 14,
+        "move": [
+          466,
+          0
+        ],
+        "score": -236
+      },
+      "base": {
+        "ms": 250.84883900000023,
+        "nodes": 182928,
+        "depth": 14,
+        "move": [
+          895,
+          0
+        ],
+        "score": 3
+      }
+    },
+    {
+      "fen": "W:Wf4,h4,a3,a1,c1,e1,g1:Bb8,d8,f8,a7,c7,f6,h6",
+      "base": {
+        "ms": 250.11137899999903,
+        "nodes": 121555,
+        "depth": 11,
+        "move": [
+          796,
+          0
+        ],
+        "score": -20
+      },
+      "q32": {
+        "ms": 250.1695149999996,
+        "nodes": 101125,
+        "depth": 11,
+        "move": [
+          863,
+          0
+        ],
+        "score": -54
+      }
+    },
+    {
+      "fen": "W:Wd4,f4,a3,c3,e3,d2,f2,c1,g1:Bb8,d8,h8,a7,e7,b6,h6,a5,g5",
+      "q32": {
+        "ms": 251.66864899999928,
+        "nodes": 102120,
+        "depth": 12,
+        "move": [
+          762,
+          0
+        ],
+        "score": -156
+      },
+      "base": {
+        "ms": 251.02639799999997,
+        "nodes": 122111,
+        "depth": 12,
+        "move": [
+          762,
+          0
+        ],
+        "score": 5
+      }
+    },
+    {
+      "fen": "W:Wa5,f4,a3,c3,e3,d2,a1,c1:Bb8,d8,a7,c7,d6,f6,h6,c5",
+      "base": {
+        "ms": 256.3781820000004,
+        "nodes": 118616,
+        "depth": 14,
+        "move": [
+          565,
+          0
+        ],
+        "score": 36
+      },
+      "q32": {
+        "ms": 251.0367609999994,
+        "nodes": 113692,
+        "depth": 14,
+        "move": [
+          565,
+          0
+        ],
+        "score": -91
+      }
+    },
+    {
+      "fen": "W:Wh4,h2,e1,g1:Bd8,a7,e7,g7,f6,g5,c3",
+      "q32": {
+        "ms": 250.67796400000043,
+        "nodes": 168714,
+        "depth": 21,
+        "move": [
+          830,
+          0
+        ],
+        "score": 98984
+      },
+      "base": {
+        "ms": 250.08897100000104,
+        "nodes": 227392,
+        "depth": 21,
+        "move": [
+          830,
+          0
+        ],
+        "score": 98984
+      }
+    },
+    {
+      "fen": "W:Wf4,a3,c3,e3,b2,a1,c1,e1,g1:Bb8,d8,f8,a7,c7,h6,a5,c5,g5",
+      "base": {
+        "ms": 250.38486600000033,
+        "nodes": 61752,
+        "depth": 12,
+        "move": [
+          565,
+          0
+        ],
+        "score": 13
+      },
+      "q32": {
+        "ms": 252.05989799999952,
+        "nodes": 33798,
+        "depth": 11,
+        "move": [
+          533,
+          0
+        ],
+        "score": 15
+      }
+    },
+    {
+      "fen": "W:Wc5,d4,h2,a1,e1,g1:Bb8,f8,h8,e7,a5,h4",
+      "q32": {
+        "ms": 250.1533879999988,
+        "nodes": 99763,
+        "depth": 13,
+        "move": [
+          863,
+          0
+        ],
+        "score": 285
+      },
+      "base": {
+        "ms": 251.8001860000004,
+        "nodes": 154666,
+        "depth": 13,
+        "move": [
+          863,
+          0
+        ],
+        "score": -14
+      }
+    },
+    {
+      "fen": "W:Wh4,a3,g3,b2,d2,h2,c1,e1:Bd8,h8,a7,c7,e7,g7,b6,f6,h6",
+      "base": {
+        "ms": 251.5844619999989,
+        "nodes": 152344,
+        "depth": 13,
+        "move": [
+          696,
+          0
+        ],
+        "score": -108
+      },
+      "q32": {
+        "ms": 252.0945810000012,
+        "nodes": 120456,
+        "depth": 13,
+        "move": [
+          599,
+          0
+        ],
+        "score": -534
+      }
+    },
+    {
+      "fen": "W:Wh6,h4,c3,e3:Bb6,f6,c5",
+      "q32": {
+        "ms": 250.73328199999924,
+        "nodes": 140303,
+        "depth": 18,
+        "move": [
+          499,
+          0
+        ],
+        "score": 945
+      },
+      "base": {
+        "ms": 250.5681999999997,
+        "nodes": 160714,
+        "depth": 18,
+        "move": [
+          598,
+          0
+        ],
+        "score": 355
+      }
+    },
+    {
+      "fen": "W:Wb4,c3,b2,h2,a1,c1,e1,g1:Bb8,d8,h8,a7,c7,g7,b6,f4",
+      "base": {
+        "ms": 250.1429619999999,
+        "nodes": 198585,
+        "depth": 14,
+        "move": [
+          432,
+          0
+        ],
+        "score": 123
+      },
+      "q32": {
+        "ms": 250.98214799999914,
+        "nodes": 99151,
+        "depth": 13,
+        "move": [
+          432,
+          0
+        ],
+        "score": 590
+      }
+    },
+    {
+      "fen": "W:Wc5,d4,e3,b2,f2,h2,a1:Bb8,d8,a7,c7,e7,h6,h4",
+      "q32": {
+        "ms": 250.68257099999937,
+        "nodes": 149478,
+        "depth": 14,
+        "move": [
+          763,
+          0
+        ],
+        "score": 78
+      },
+      "base": {
+        "ms": 250.3155200000001,
+        "nodes": 175636,
+        "depth": 14,
+        "move": [
+          763,
+          0
+        ],
+        "score": 16
+      }
+    },
+    {
+      "fen": "W:Wc5,f4,d2,c1,e1,g1:Bb8,f8,h8,e7,d6,h4",
+      "base": {
+        "ms": 250.83493500000077,
+        "nodes": 205514,
+        "depth": 14,
+        "move": [
+          269,
+          0
+        ],
+        "score": -70
+      },
+      "q32": {
+        "ms": 250.10284299999876,
+        "nodes": 120800,
+        "depth": 14,
+        "move": [
+          797,
+          0
+        ],
+        "score": -363
+      }
+    },
+    {
+      "fen": "W:Wa5,b4,d4,f2,c1,e1,g1:Bb8,d8,c7,e7,b6,f6,h6",
+      "q32": {
+        "ms": 250.45496600000115,
+        "nodes": 135553,
+        "depth": 14,
+        "move": [
+          465,
+          0
+        ],
+        "score": 75
+      },
+      "base": {
+        "ms": 252.7533000000003,
+        "nodes": 165542,
+        "depth": 14,
+        "move": [
+          465,
+          0
+        ],
+        "score": 29
+      }
+    },
+    {
+      "fen": "W:Wa5,g3,f2,h2,c1,e1:Ba7,c7,g7,d6,e5,f4",
+      "base": {
+        "ms": 250.61931600000025,
+        "nodes": 184446,
+        "depth": 15,
+        "move": [
+          730,
+          0
+        ],
+        "score": -17
+      },
+      "q32": {
+        "ms": 250.40637300000162,
+        "nodes": 120600,
+        "depth": 15,
+        "move": [
+          730,
+          0
+        ],
+        "score": -67
+      }
+    },
+    {
+      "fen": "W:Wa5,a3,c3,d2,f2,h2,a1,c1,e1,g1:Bb8,d8,f8,a7,c7,e7,g7,d6,c5,h4",
+      "q32": {
+        "ms": 268.8623229999994,
+        "nodes": 100770,
+        "depth": 11,
+        "move": [
+          533,
+          0
+        ],
+        "score": 19
+      },
+      "base": {
+        "ms": 263.30393300000105,
+        "nodes": 48062,
+        "depth": 10,
+        "move": [
+          533,
+          0
+        ],
+        "score": 20
+      }
+    },
+    {
+      "fen": "W:Wc3,e3,f2,g1:Be7,d6,h6,a5",
+      "base": {
+        "ms": 250.96614600000066,
+        "nodes": 122658,
+        "depth": 17,
+        "move": [
+          566,
+          0
+        ],
+        "score": 0
+      },
+      "q32": {
+        "ms": 250.87468699999954,
+        "nodes": 152716,
+        "depth": 17,
+        "move": [
+          895,
+          0
+        ],
+        "score": 98
+      }
+    },
+    {
+      "fen": "W:Wb4,f4,a3,e3,h2:Bb8,d6,f6,h6,c5",
+      "q32": {
+        "ms": 250.86367999999857,
+        "nodes": 161139,
+        "depth": 19,
+        "move": [
+          763,
+          0
+        ],
+        "score": -617
+      },
+      "base": {
+        "ms": 250.79367999999886,
+        "nodes": 95492,
+        "depth": 16,
+        "move": [
+          400,
+          0
+        ],
+        "score": -106
+      }
+    },
+    {
+      "fen": "W:Wb4,a3,c3,f2,e1,g1:Bb8,d8,f8,d6,c5,f4",
+      "base": {
+        "ms": 251.47146200000134,
+        "nodes": 114285,
+        "depth": 13,
+        "move": [
+          565,
+          0
+        ],
+        "score": -1
+      },
+      "q32": {
+        "ms": 254.97597399999722,
+        "nodes": 106634,
+        "depth": 13,
+        "move": [
+          830,
+          0
+        ],
+        "score": -110
+      }
+    },
+    {
+      "fen": "W:Wc5,b4,a3,c3,b2,d2,f2,h2,g1:Bb8,d8,a7,c7,g7,h6,e5,g5,f4",
+      "q32": {
+        "ms": 250.75720799999908,
+        "nodes": 70646,
+        "depth": 13,
+        "move": [
+          301,
+          0
+        ],
+        "score": 14
+      },
+      "base": {
+        "ms": 250.6497930000005,
+        "nodes": 135483,
+        "depth": 14,
+        "move": [
+          301,
+          0
+        ],
+        "score": -9
+      }
+    },
+    {
+      "fen": "W:Wa5,b4,h4,a3,e3,g3,b2,h2,c1:Bd8,h8,a7,c7,g7,d6,h6,c5,e5",
+      "base": {
+        "ms": 251.19437800000014,
+        "nodes": 110935,
+        "depth": 15,
+        "move": [
+          696,
+          0
+        ],
+        "score": 4
+      },
+      "q32": {
+        "ms": 250.80299800000284,
+        "nodes": 42739,
+        "depth": 13,
+        "move": [
+          599,
+          0
+        ],
+        "score": 517
+      }
+    },
+    {
+      "fen": "W:Wd4,c3,h2,a1,g1:Bb8,f8,a7,c7,g5",
+      "q32": {
+        "ms": 250.1027350000004,
+        "nodes": 154737,
+        "depth": 13,
+        "move": [
+          763,
+          0
+        ],
+        "score": 0
+      },
+      "base": {
+        "ms": 251.02753200000006,
+        "nodes": 147898,
+        "depth": 13,
+        "move": [
+          763,
+          0
+        ],
+        "score": -16
+      }
+    },
+    {
+      "fen": "W:Wh4,a3,c3,e3,b2,f2,a1,g1:Bd8,f8,h8,a7,g7,b6,d6,e5",
+      "base": {
+        "ms": 250.07214800000293,
+        "nodes": 141431,
+        "depth": 13,
+        "move": [
+          762,
+          0
+        ],
+        "score": -30
+      },
+      "q32": {
+        "ms": 250.7103709999974,
+        "nodes": 157415,
+        "depth": 12,
+        "move": [
+          533,
+          0
+        ],
+        "score": -105
+      }
+    },
+    {
+      "fen": "W:Wa5,e3,e1,g1:Bh8,e7,h6,c5,h2",
+      "q32": {
+        "ms": 250.1634329999979,
+        "nodes": 93182,
+        "depth": 18,
+        "move": [
+          862,
+          0
+        ],
+        "score": -734
+      },
+      "base": {
+        "ms": 251.07284000000072,
+        "nodes": 144110,
+        "depth": 19,
+        "move": [
+          862,
+          0
+        ],
+        "score": -171
+      }
+    },
+    {
+      "fen": "W:Wa5,h4,c3,g3,d2,h2,a1,c1,e1,g1:Bb8,d8,f8,a7,c7,d6,f6,h6,e5,b4",
+      "base": {
+        "ms": 250.4347000000016,
+        "nodes": 136348,
+        "depth": 12,
+        "move": [
+          796,
+          0
+        ],
+        "score": -3
+      },
+      "q32": {
+        "ms": 250.83779700000014,
+        "nodes": 90591,
+        "depth": 12,
+        "move": [
+          599,
+          0
+        ],
+        "score": -183
+      }
+    },
+    {
+      "fen": "W:Wc5,d4,e3,g3,b2,d2,a1:Bd8,f8,a7,c7,b6,a5,h4",
+      "q32": {
+        "ms": 250.18714199999886,
+        "nodes": 87126,
+        "depth": 15,
+        "move": [
+          696,
+          0
+        ],
+        "score": -529
+      },
+      "base": {
+        "ms": 251.07132999999885,
+        "nodes": 159362,
+        "depth": 15,
+        "move": [
+          599,
+          0
+        ],
+        "score": -111
+      }
+    },
+    {
+      "fen": "W:Wd4,a3,c3,e3,g3,f2,c1,e1,g1:Bb8,d8,f8,c7,e7,d6,f6,h6,a5",
+      "base": {
+        "ms": 250.68715999999768,
+        "nodes": 96421,
+        "depth": 11,
+        "move": [
+          631,
+          0
+        ],
+        "score": -15
+      },
+      "q32": {
+        "ms": 251.0595609999982,
+        "nodes": 74451,
+        "depth": 11,
+        "move": [
+          599,
+          0
+        ],
+        "score": -65
+      }
+    },
+    {
+      "fen": "W:Wa3,b2,f2,c1,e1,g1:Bd8,a7,g7,d6,h6,e5",
+      "q32": {
+        "ms": 250.75565199999983,
+        "nodes": 122209,
+        "depth": 12,
+        "move": [
+          829,
+          0
+        ],
+        "score": -22
+      },
+      "base": {
+        "ms": 250.1921450000009,
+        "nodes": 127168,
+        "depth": 12,
+        "move": [
+          532,
+          0
+        ],
+        "score": 12
+      }
+    },
+    {
+      "fen": "W:Wh4,c3,e3:Bf6,e5,h2",
+      "base": {
+        "ms": 250.44852199999877,
+        "nodes": 178788,
+        "depth": 22,
+        "move": [
+          499,
+          0
+        ],
+        "score": -98970
+      },
+      "q32": {
+        "ms": 250.96962799999892,
+        "nodes": 148824,
+        "depth": 22,
+        "move": [
+          499,
+          0
+        ],
+        "score": -98970
+      }
+    },
+    {
+      "fen": "W:Wh6,a5,d4,c3,b2,d2,f2,h2,c1,g1:Bb8,f8,h8,a7,c7,e7,f6,f4,h4,a3",
+      "q32": {
+        "ms": 251.06501500000013,
+        "nodes": 170519,
+        "depth": 15,
+        "move": [
+          730,
+          0
+        ],
+        "score": 606
+      },
+      "base": {
+        "ms": 250.75309600000037,
+        "nodes": 156522,
+        "depth": 15,
+        "move": [
+          730,
+          0
+        ],
+        "score": 79
+      }
+    },
+    {
+      "fen": "W:Wa3,b2,d2,f2,c1,e1,g1:Bb8,d8,f8,c7,e7,d6,a5",
+      "base": {
+        "ms": 250.7032760000002,
+        "nodes": 187597,
+        "depth": 12,
+        "move": [
+          696,
+          0
+        ],
+        "score": 13
+      },
+      "q32": {
+        "ms": 255.5815939999993,
+        "nodes": 146904,
+        "depth": 12,
+        "move": [
+          762,
+          0
+        ],
+        "score": 0
+      }
+    },
+    {
+      "fen": "W:Wb4,a3,c3,e3,g3,f2,h2,c1,g1:Ba7,e7,d6,f6,h6,c5,e5,g5,h4",
+      "q32": {
+        "ms": 250.20068999999785,
+        "nodes": 171248,
+        "depth": 18,
+        "move": [
+          829,
+          0
+        ],
+        "score": -126
+      },
+      "base": {
+        "ms": 273.2564600000005,
+        "nodes": 87862,
+        "depth": 16,
+        "move": [
+          598,
+          0
+        ],
+        "score": 8
+      }
+    },
+    {
+      "fen": "W:Wa5,d4,a3,e3,b2,f2,h2,e1,g1:Bb8,d8,f8,h8,a7,c7,b6,f6,g5",
+      "base": {
+        "ms": 252.2640849999989,
+        "nodes": 6180,
+        "depth": 8,
+        "move": [
+          763,
+          0
+        ],
+        "score": 9
+      },
+      "q32": {
+        "ms": 498.6800600000024,
+        "nodes": 33913,
+        "depth": 11,
+        "move": [
+          763,
+          0
+        ],
+        "score": 62
+      }
+    },
+    {
+      "fen": "W:Wg5,d2,h2,a1,c1,g1:Bd8,f8,e7,b6,d6,a3",
+      "q32": {
+        "ms": 252.13216699999975,
+        "nodes": 36662,
+        "depth": 10,
+        "move": [
+          796,
+          0
+        ],
+        "score": -170
+      },
+      "base": {
+        "ms": 259.51435800000036,
+        "nodes": 34790,
+        "depth": 10,
+        "move": [
+          763,
+          0
+        ],
+        "score": 6
+      }
+    },
+    {
+      "fen": "W:Wa7,h4,h2,g1:Be7,d6,f6,d4,f4",
+      "base": {
+        "ms": 265.86558499999956,
+        "nodes": 82718,
+        "depth": 15,
+        "move": [
+          2052,
+          0
+        ],
+        "score": 0
+      },
+      "q32": {
+        "ms": 250.30803899999955,
+        "nodes": 67881,
+        "depth": 15,
+        "move": [
+          2052,
+          0
+        ],
+        "score": 0
+      }
+    },
+    {
+      "fen": "W:Wb4,e3,g3,f2,h2,g1:Bc7,e7,g7,h6,e5,h4",
+      "q32": {
+        "ms": 259.26186900000175,
+        "nodes": 60977,
+        "depth": 16,
+        "move": [
+          598,
+          0
+        ],
+        "score": -507
+      },
+      "base": {
+        "ms": 250.96752399999968,
+        "nodes": 104753,
+        "depth": 17,
+        "move": [
+          598,
+          0
+        ],
+        "score": -111
+      }
+    },
+    {
+      "fen": "W:We3,f2,h2,a1,c1,e1,g1:Bb8,h8,b6,h6,e5,g5,h4",
+      "base": {
+        "ms": 250.6531900000009,
+        "nodes": 111396,
+        "depth": 13,
+        "move": [
+          598,
+          0
+        ],
+        "score": -7
+      },
+      "q32": {
+        "ms": 250.80737600000066,
+        "nodes": 168024,
+        "depth": 14,
+        "move": [
+          598,
+          0
+        ],
+        "score": 152
+      }
+    },
+    {
+      "fen": "W:Wc7,b4,f4:Bf6,h4,d2",
+      "q32": {
+        "ms": 251.9869469999976,
+        "nodes": 143289,
+        "depth": 21,
+        "move": [
+          2053,
+          0
+        ],
+        "score": 0
+      },
+      "base": {
+        "ms": 355.001524000003,
+        "nodes": 121220,
+        "depth": 20,
+        "move": [
+          2053,
+          0
+        ],
+        "score": 0
+      }
+    },
+    {
+      "fen": "W:Wh4,a3,c3,e3,g3,c1,e1,g1:Bf8,h8,c7,d6,f6,h6,e5,g5",
+      "base": {
+        "ms": 250.5093130000023,
+        "nodes": 70651,
+        "depth": 11,
+        "move": [
+          895,
+          0
+        ],
+        "score": 38
+      },
+      "q32": {
+        "ms": 250.9969740000015,
+        "nodes": 102087,
+        "depth": 12,
+        "move": [
+          895,
+          0
+        ],
+        "score": 649
+      }
+    },
+    {
+      "fen": "W:Wa5,b4,a3,g3,d2,h2,a1,c1,e1,g1:Bb8,d8,f8,a7,c7,b6,d6,h6,e5,f4",
+      "q32": {
+        "ms": 250.52188999999998,
+        "nodes": 52052,
+        "depth": 11,
+        "move": [
+          796,
+          0
+        ],
+        "score": 17
+      },
+      "base": {
+        "ms": 250.16783600000053,
+        "nodes": 111341,
+        "depth": 12,
+        "move": [
+          796,
+          0
+        ],
+        "score": 26
+      }
+    },
+    {
+      "fen": "W:Wh6,h4,a3,d2,h2:Bf8,c7,c5,e5,f4",
+      "base": {
+        "ms": 250.83820800000103,
+        "nodes": 194273,
+        "depth": 17,
+        "move": [
+          697,
+          0
+        ],
+        "score": -141
+      },
+      "q32": {
+        "ms": 250.55560999999943,
+        "nodes": 139060,
+        "depth": 16,
+        "move": [
+          697,
+          0
+        ],
+        "score": -822
+      }
+    },
+    {
+      "fen": "W:Wd4,c3,e3,g3,c1:Bg7,d6,f6,e5,a3",
+      "q32": {
+        "ms": 251.9437429999998,
+        "nodes": 137200,
+        "depth": 19,
+        "move": [
+          631,
+          0
+        ],
+        "score": -312
+      },
+      "base": {
+        "ms": 251.1685639999996,
+        "nodes": 226989,
+        "depth": 21,
+        "move": [
+          598,
+          0
+        ],
+        "score": 0
+      }
+    },
+    {
+      "fen": "W:Wd4,f4,c1,e1:Bc7,g7,b4,a3",
+      "base": {
+        "ms": 250.6916790000032,
+        "nodes": 167657,
+        "depth": 17,
+        "move": [
+          466,
+          0
+        ],
+        "score": 146
+      },
+      "q32": {
+        "ms": 250.21567899999718,
+        "nodes": 141957,
+        "depth": 17,
+        "move": [
+          466,
+          0
+        ],
+        "score": 813
+      }
+    },
+    {
+      "fen": "W:Wc5,b4,d4,a3,f2,h2,g1:Bb8,f8,a7,e7,f6,f4,h4",
+      "q32": {
+        "ms": 251.05582399999912,
+        "nodes": 151887,
+        "depth": 18,
+        "move": [
+          762,
+          0
+        ],
+        "score": 688
+      },
+      "base": {
+        "ms": 251.7835930000001,
+        "nodes": 176681,
+        "depth": 19,
+        "move": [
+          762,
+          0
+        ],
+        "score": 189
+      }
+    },
+    {
+      "fen": "W:Wf4,h4,e3,b2:Bc7,g7,f6,h6",
+      "base": {
+        "ms": 26.05755599999975,
+        "nodes": 29229,
+        "depth": 16,
+        "move": [
+          696,
+          0
+        ],
+        "score": 99983
+      },
+      "q32": {
+        "ms": 36.5485520000002,
+        "nodes": 31547,
+        "depth": 16,
+        "move": [
+          696,
+          0
+        ],
+        "score": 99983
+      }
+    },
+    {
+      "fen": "W:Wf4,c3,e3,g3,d2,f2,c1,g1:Be7,g7,d6,h6,c5,g5,h4,a3",
+      "q32": {
+        "ms": 251.52034500000082,
+        "nodes": 116469,
+        "depth": 17,
+        "move": [
+          565,
+          0
+        ],
+        "score": 795
+      },
+      "base": {
+        "ms": 250.22325400000045,
+        "nodes": 117637,
+        "depth": 17,
+        "move": [
+          565,
+          0
+        ],
+        "score": 115
+      }
+    },
+    {
+      "fen": "W:Wh6,f4,a3,c3,e3,g3,b2,g1:Bb8,f8,d6,f6,a5,c5,e5",
+      "base": {
+        "ms": 250.46492800000124,
+        "nodes": 167572,
+        "depth": 16,
+        "move": [
+          631,
+          0
+        ],
+        "score": 125
+      },
+      "q32": {
+        "ms": 251.43840500000078,
+        "nodes": 137085,
+        "depth": 15,
+        "move": [
+          631,
+          0
+        ],
+        "score": 750
+      }
+    },
+    {
+      "fen": "W:Wc5,d4,h4,c3,e3,d2,f2,h2,a1,e1,g1:Bb8,f8,h8,a7,e7,b6,f6,h6,a5,e5,g5",
+      "q32": {
+        "ms": 250.29775700000027,
+        "nodes": 167976,
+        "depth": 15,
+        "move": [
+          796,
+          0
+        ],
+        "score": 40
+      },
+      "base": {
+        "ms": 250.93632799999978,
+        "nodes": 165269,
+        "depth": 15,
+        "move": [
+          796,
+          0
+        ],
+        "score": -14
+      }
+    },
+    {
+      "fen": "W:We5,d4,a3,c3,e3,h2,a1,c1,e1,g1:Bd8,f8,h8,a7,g7,b6,h6,a5,c5,g5",
+      "base": {
+        "ms": 250.95934200000193,
+        "nodes": 195746,
+        "depth": 13,
+        "move": [
+          863,
+          0
+        ],
+        "score": -21
+      },
+      "q32": {
+        "ms": 250.5806220000013,
+        "nodes": 91167,
+        "depth": 12,
+        "move": [
+          863,
+          0
+        ],
+        "score": -69
+      }
+    },
+    {
+      "fen": "W:Wf4,h4,e3,d2,f2,h2:Bf8,h8,f6,h6,a5,c5",
+      "q32": {
+        "ms": 251.05516200000056,
+        "nodes": 143140,
+        "depth": 16,
+        "move": [
+          697,
+          0
+        ],
+        "score": -124
+      },
+      "base": {
+        "ms": 250.38269500000024,
+        "nodes": 158720,
+        "depth": 16,
+        "move": [
+          697,
+          0
+        ],
+        "score": -8
+      }
+    }
+  ]
+}

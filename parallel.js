@@ -114,6 +114,10 @@ class ParallelSearcher {
     }
 
     async _search(position, options, lazy) {
+        if (options.lazySharedGeneration !== undefined && typeof options.lazySharedGeneration !== 'boolean')
+            throw new TypeError('lazySharedGeneration must be boolean');
+        if (options.lazySharedGeneration && (!lazy || !this.shared))
+            throw new Error('lazySharedGeneration requires Lazy SMP with shared TT');
         if (this.closed || this.failure) throw this.failure || new Error('ParallelSearcher is closed');
         if (this.job) throw new Error('ParallelSearcher is already searching');
         const depth = integer(options.depth, 64, 1, MAX_PLY - 2, 'depth');
@@ -201,13 +205,20 @@ class ParallelSearcher {
     }
 
     async _lazy(position, depth, fallback, options, job) {
+        // One logical search must have one age across all participating writers.
+        // Keep the legacy policy selectable until fixed-time strength testing.
+        let ttGeneration;
+        if (options.lazySharedGeneration) {
+            this.mainSearcher.tt.newSearch();
+            ttGeneration = this.mainSearcher.tt.generation;
+        }
         const joined = Promise.all(this.workers.map((worker, index) => this._rpc(worker,
-            { mode: 'lazy', depth, deadline: job.deadline, control: job.control.buffer, offset: index + 1 })));
+            { mode: 'lazy', depth, deadline: job.deadline, control: job.control.buffer, offset: index + 1, ttGeneration })));
         let primary;
         const started = now();
         try {
             primary = this.mainSearcher.search(position, { depth, timeMs: job.deadline - now(),
-                rootOffset: 0, onInfo: options.onInfo });
+                rootOffset: 0, onInfo: options.onInfo, ttGeneration });
         } catch (error) {
             Atomics.store(job.control, 0, 1);
             await joined.catch(() => {});
@@ -218,8 +229,9 @@ class ParallelSearcher {
         const helpers = await joined;
         for (const helper of helpers) this._add(job, helper);
         // Helpers diversify the shared TT, but the primary owns the completed PV.
-        return { ...(primary.depth ? primary : fallback), rootResults: [
-            { ...primary, mainThread: true }, ...helpers.map(item => ({ ...item, mainThread: false }))] };
+        return { ...(primary.depth ? primary : fallback), lazySharedGeneration: Boolean(options.lazySharedGeneration), rootResults: [
+            { ...primary, ttGeneration: this.mainSearcher.tt.generation, mainThread: true },
+            ...helpers.map(item => ({ ...item, mainThread: false }))] };
     }
 
     _result(result, job, lazy) {

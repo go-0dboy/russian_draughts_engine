@@ -5,7 +5,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { run, sha256 } = require('../tools/sprt-match.js');
+const { run, play, makeReport, sha256 } = require('../tools/sprt-match.js');
+const { Sprt } = require('../sprt.js');
 const { runParallel } = require('../tools/parallel-sprt-match.js');
 const { identity, loadPairs } = require('../tools/pair-checkpoint.js');
 
@@ -27,6 +28,26 @@ function sameGames(a, b) {
     for (const key of ['baseline', 'candidate']) for (const field of ['nodes', 'searches'])
         assert.equal(a.speed[key][field], b.speed[key][field]);
 }
+
+test('a decisive move on the ply limit wins the game', () => {
+    const player = { searcher: { clear() {} }, skipForcedSearch: true };
+    const game = play({ fen: 'W:Wc3:Bb4' }, player, player, 1, {});
+    assert.equal(game.result, 1);
+    assert.equal(game.reason, 'no-legal-moves');
+});
+
+test('resuming a decided SPRT does not launch another pair', async () => {
+    const opts = { ...options(), maxGames: 100, stopOnDecision: true };
+    const sprt = new Sprt(opts), games = [];
+    do {
+        sprt.add(1);
+        games.push({ points: 1 });
+    } while (games.length % 2 || sprt.status() === 'continue');
+    const previous = makeReport(opts, games.length, 0, 0, sprt, {}, games);
+    const result = await run({ ...opts, resumeReport: previous, onProgress: () => assert.fail('unexpected game') });
+    assert.deepEqual(result.games, previous.games);
+    assert.equal(result.sprt.status, 'accepted-h1');
+});
 
 test('dynamic queue preserves every color pair, canonical order and fixed-depth results', async () => {
     const opts = options();

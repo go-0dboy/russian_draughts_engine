@@ -4,6 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { resolveSearchParameters } = require('../search-params.js');
+const { loadReleaseGates } = require('../release-gates.js');
+const { RULES_REVISION } = require('../tablebase.js');
 
 function sha256(filename) { return crypto.createHash('sha256').update(fs.readFileSync(filename)).digest('hex'); }
 
@@ -13,6 +15,11 @@ function promote(reportFile, candidateFile, targetFile) {
     if (report.format !== 'js-russian-draughts-sprt-v2' || report.kind !== 'search')
         throw new Error('Search promotion requires a search SPRT v2 report');
     if (report.sprt?.status !== 'accepted-h1') throw new Error(`Search gate is closed: ${report.sprt?.status || 'missing status'}`);
+    if (report.rulesRevision !== RULES_REVISION || report.openingSplit?.mode !== 'validation')
+        throw new Error('Search promotion requires a validation match under the current rules');
+    const evalGate = loadReleaseGates().eval;
+    if (evalGate.enabled && report.evalSha256 !== sha256(path.resolve(__dirname, '..', evalGate.file)))
+        throw new Error('Active evaluation does not match the search SPRT report');
     if (!(report.timeMs >= 50)) throw new Error('Search promotion requires a fixed-time match of at least 50 ms/move');
     if (report.candidateSha256 !== candidateHash) throw new Error('Candidate SHA-256 does not match the SPRT report');
     if (report.baselineSha256 !== targetHash) throw new Error('Active search config is not the tested baseline');

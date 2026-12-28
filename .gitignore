@@ -27,4 +27,5 @@ tablebases/endgames-large/*
 release-gates.large.json
 release-gates.strategic-deep.json
 models/nnue/nnue-sweep-v2.json
+models/nnue/review-smoke-*/
 config/*.local.json

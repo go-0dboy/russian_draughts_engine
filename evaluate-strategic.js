@@ -6,6 +6,13 @@ const { SQUARE_BB, NEIGHBORS, KING_RAYS, popcount, lsb } = require('./bitboard.j
 const { createPsqtEvaluator, validateParams: validatePsqt } = require('./evaluate-psqt.js');
 
 const FORMAT = 'js-russian-draughts-strategic-v1';
+const PHASE_FORMAT = 'js-russian-draughts-strategic-phase-v1';
+const PHASES = ['ending', 'middle', 'opening'];
+function phaseMix(count) {
+    const t = Math.max(0, Math.min(2, (count - 6) / 8));
+    return [Math.max(0, 1 - t), 1 - Math.abs(t - 1), Math.max(0, t - 1)];
+}
+
 const FEATURE_NAMES = Object.freeze(['manMobility', 'kingMobility', 'connected', 'isolated',
     'centerMen', 'centerControl', 'passedProgress', 'promotionThreat', 'blocked',
     'blockade', 'flankBalance', 'largestGroup', 'backRank']);
@@ -117,14 +124,26 @@ function validateParams(params) {
 }
 
 function createStrategicEvaluator(params) {
-    validateParams(params);
+    if (params?.format === PHASE_FORMAT) {
+        validatePsqt(params.psqt);
+        for (const phase of PHASES) for (const name of FEATURE_NAMES)
+            if (!Number.isFinite(params.phases?.[phase]?.[name]))
+                throw Error('Missing strategic weight: ' + phase + '.' + name);
+    } else validateParams(params);
     const base = createPsqtEvaluator(params.psqt);
-    const weights = Float64Array.from(FEATURE_NAMES, name => params.weights[name]);
+    const phased = params.format === PHASE_FORMAT;
+    const fixed = phased ? null : Float64Array.from(FEATURE_NAMES, name => params.weights[name]);
+    const table = phased && Array.from({ length: 33 }, (_, count) => {
+        const mix = phaseMix(count);
+        return Float64Array.from(FEATURE_NAMES, name =>
+            PHASES.reduce((sum, phase, i) => sum + mix[i] * params.phases[phase][name], 0));
+    });
     const features = new Float64Array(FEATURE_NAMES.length), white = new Float64Array(FEATURE_NAMES.length);
     const black = new Float64Array(FEATURE_NAMES.length);
     const evaluator = position => {
         const baseStm = base(position), sign = position.sideToMove === WHITE ? 1 : -1;
         extractStrategicFeatures(position, features, white, black);
+        const weights = fixed || table[popcount(position.b[0] | position.b[1] | position.b[2] | position.b[3])];
         let whiteExtra = 0;
         for (let index = 0; index < weights.length; index++) whiteExtra += features[index] * weights[index];
         const whiteKings = popcount(position.b[IDX_WHITE_KING]);
@@ -138,5 +157,5 @@ function createStrategicEvaluator(params) {
     return evaluator;
 }
 
-module.exports = { FORMAT, FEATURE_NAMES, CENTER, MAN_STEPS, FORWARD_CONE,
+module.exports = { FORMAT, PHASE_FORMAT, PHASES, phaseMix, FEATURE_NAMES, CENTER, MAN_STEPS, FORWARD_CONE,
     largestGroup, extractStrategicFeatures, validateParams, createStrategicEvaluator };

@@ -169,8 +169,8 @@ npm run search:tune:promote
 Promotion разрешён только если:
 
 1. отчёт — fixed-time search SPRT;
-2. статус `accepted-h1`;
-3. SHA кандидата и текущего baseline совпадают с отчётом;
+2. статус `accepted-h1`, validation split и текущая ревизия правил;
+3. SHA кандидата, текущего baseline и активной оценки совпадают с отчётом;
 4. контроль не меньше 50 мс/ход;
 5. скорость кандидата не ниже 50% baseline.
 

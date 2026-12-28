@@ -4,8 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
+const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const { Engine } = require('../engine.js');
-const { parsePosition } = require('../notation.js');
+const { parsePosition, formatPosition } = require('../notation.js');
 const { MoveList, generateAllMoves, move64ToString } = require('../movegen.js');
 const { collectOpenings } = require('./depth-match.js');
 const { Sprt } = require('../sprt.js');
@@ -31,14 +32,50 @@ function normalize(input = {}) {
     const o = { mode: 'root', threads: 2, timeMs: 250, maxGames: 400, maxPly: 200,
         depth: 64, hashMb: 32, batchSize: 1, warmDepth: 6, openingPly: 8, seed: 20260912,
         elo0: -5, elo1: 20, alpha: 0.05, beta: 0.05, shared: true, tablebase: true,
+        lazySharedGeneration: false, baselineLazy: false, pairWorkers: 1,
         pdn: path.join(ROOT, 'data/pdn/russian2012.pdn'), ...input };
-    for (const [key, min, max] of [['threads', 2, 32], ['maxGames', 2, 100000], ['depth', 1, 126],
+    if (o.fixedConfirmation && o.maxGames !== 800) throw Error("Fixed confirmation requires 800 games");
+    const custom = o.baselineSearch !== undefined || o.candidateSearch !== undefined;
+    if (custom) {
+        if (o.threads !== 1 || o.freshBounds || o.selectiveV1 || o.baselineLazy || o.candidateEvalFile)
+            throw Error('Search comparison requires one thread and identical evaluation');
+        const { DEFINITIONS, resolveSearchParameters } = require('../search-params');
+        for (const side of ['baselineSearch','candidateSearch']) {
+            const opts = o[side] === undefined ? {} : o[side];
+            if (!opts || typeof opts !== 'object' || Array.isArray(opts))
+                throw Error('Expected search options object');
+            for (const [k,v] of Object.entries(opts)) {
+                if (k === 'profile' ? !['auto','fixed','timed'].includes(v) :
+                    !Object.hasOwn(DEFINITIONS,k) || v == null)
+                    throw Error('Invalid search option '+k);
+            }
+            resolveSearchParameters(opts);
+            o[side] = {...opts};
+        }
+    }
+    for (const [key, min, max] of [['threads', custom || o.candidateEvalFile || o.selectiveV1 || o.freshBounds ? 1 : 2, 32], ['maxGames', 2, 100000], ['depth', 1, 126],
         ['maxPly', 1, 300], ['hashMb', 1, 1024], ['batchSize', 1, 256], ['warmDepth', 0, 12],
-        ['openingPly', 1, 100], ['seed', 0, 2147483647]])
+        ['openingPly', 1, 100], ['seed', 0, 2147483647], ['pairWorkers', 1, 32]])
         if (!Number.isInteger(o[key]) || o[key] < min || o[key] > max) throw new Error('Invalid ' + key);
     if (o.maxGames % 2 || !Number.isFinite(o.timeMs) || o.timeMs <= 0 || !['root', 'lazy'].includes(o.mode))
         throw new Error('Invalid games/time/mode');
     new PairedSequential(o);
+    if (typeof o.lazySharedGeneration !== 'boolean' || o.lazySharedGeneration && (o.mode !== 'lazy' || !o.shared))
+        throw new Error('lazySharedGeneration requires Lazy SMP with shared TT');
+    if (typeof o.baselineLazy !== 'boolean' || o.baselineLazy && o.mode !== 'lazy')
+        throw new Error('baselineLazy requires Lazy SMP');
+    if (o.freshBounds !== undefined && (o.freshBounds !== true || o.threads !== 1 || o.selectiveV1
+        || o.candidateEvalFile || o.baselineLazy || o.lazySharedGeneration))
+        throw new Error('freshBounds requires single-thread baseline settings');
+    if (o.selectiveV1 !== undefined && (o.selectiveV1 !== true || o.threads !== 1
+        || o.candidateEvalFile || o.baselineLazy || o.lazySharedGeneration))
+        throw new Error('Selective v1 requires --threads 1 and the baseline evaluator');
+    if (o.candidateEvalFile !== undefined) {
+        if (typeof o.candidateEvalFile !== 'string' || !o.candidateEvalFile
+            || o.threads !== 1 || o.baselineLazy || o.lazySharedGeneration)
+            throw new Error('Evaluation comparison requires --threads 1 and identical search settings');
+        o.candidateEvalFile = path.resolve(o.candidateEvalFile);
+    }
     o.outputDir = path.resolve(o.outputDir || path.join(ROOT, `reports/parallel-matches/${o.mode}-t${o.threads}-ms${o.timeMs}`));
     return o;
 }
@@ -47,7 +84,9 @@ async function provenance(o, engine) {
     const files = fs.readdirSync(ROOT).filter(f => f.endsWith('.js')).map(f => path.join(ROOT, f));
     files.push(...['tools/parallel-match.js', 'tools/paired-sequential.js', 'tools/depth-match.js',
         'config/search-config.json', 'config/eval-params.json', 'config/eval-v2-params.json'].map(f => path.join(ROOT, f)));
+    if (o.fixedConfirmation) files.push(path.join(ROOT, 'tools/pair-calibration.js'));
     if (engine.evalFile) files.push(engine.evalFile);
+    if (o.candidateEvalFile) files.push(o.candidateEvalFile);
     if (engine.tablebaseFile) {
         files.push(engine.tablebaseFile);
         for (const shard of engine.tablebase?.manifest?.shards || [])
@@ -56,7 +95,9 @@ async function provenance(o, engine) {
     const hashes = {};
     for (const file of [...new Set(files)].sort()) hashes[path.relative(ROOT, file)] = await hashFile(file);
     const pdnSha256 = o.openingsData ? null : await hashFile(o.pdn);
-    const stamps = [...new Set([...files, ...(o.openingsData ? [] : [o.pdn])])].map(file => {
+    const datasetFiles = o.openingsData ? [] : [o.pdn];
+    if (o.excludeOpenings) datasetFiles.push(o.excludeOpenings);
+    const stamps = [...new Set([...files, ...datasetFiles])].map(file => {
         const stat = fs.statSync(file); return { file, size: stat.size, mtimeMs: stat.mtimeMs, ino: stat.ino };
     });
     o.assertUnchanged = () => {
@@ -67,12 +108,23 @@ async function provenance(o, engine) {
         }
     };
     const parameters = Object.fromEntries(['mode', 'threads', 'timeMs', 'maxPly', 'depth', 'hashMb',
-        'batchSize', 'warmDepth', 'openingPly', 'seed', 'elo0', 'elo1', 'alpha', 'beta', 'shared', 'tablebase'].map(k => [k, o[k]]));
+        'batchSize', 'warmDepth', 'openingPly', 'seed', 'elo0', 'elo1', 'alpha', 'beta', 'shared', 'tablebase',
+        'lazySharedGeneration', 'baselineLazy', 'pairWorkers'].map(k => [k, o[k]]));
+    if (o.fixedConfirmation) parameters.fixedConfirmation = true;
+    if (o.baselineSearch) {
+        parameters.baselineSearch = o.baselineSearch;
+        parameters.candidateSearch = o.candidateSearch;
+    }
+    if (o.freshBounds) parameters.freshBounds = true;
+    if (o.selectiveV1) parameters.selectiveV1 = true;
     return { parameters, hashes, pdnSha256,
+        ...(o.excludeOpenings ? { excludedOpeningsSha256: digest(o.excludedFens) } : {}),
         suppliedOpenings: o.openingsData ? digest(o.openingsData) : null,
         rulesRevision: RULES_REVISION, node: process.version, platform: process.platform, arch: process.arch,
-        cpuModels: os.cpus().map(c => c.model), split: { mode: 'validation', validationModulo: 10, validationFold: 0 },
+        cpuModels: os.cpus().map(c => c.model), split: { mode: 'validation', validationModulo: 10, validationFold: 0,
+            uniquePositions: true },
         searchParameters: engine.searcher.searchParameters, evalFile: engine.evalFile,
+        candidateEvalFile: o.candidateEvalFile ?? engine.evalFile,
         tablebaseFile: engine.tablebaseFile, book: false };
 }
 
@@ -131,18 +183,28 @@ function aggregate(pairs, o) {
             severeOverruns: moves.filter(m => m.wallMs > o.timeMs * 1.5 + 10).length,
             maxWallMs: moves.reduce((n, m) => Math.max(n, m.wallMs), 0) };
     }
-    return { maxGames: o.maxGames, completedPairs: completed.length, games: games.length,
+    const report = { maxGames: o.maxGames, completedPairs: completed.length, games: games.length,
         pendingGames: pairs.filter(p => p?.games.length === 1).length,
         wins: games.filter(g => g.points === 1).length, draws: games.filter(g => g.points === 0.5).length,
         losses: games.filter(g => g.points === 0).length,
         maxPlyDraws: games.filter(g => g.reason === 'max-ply-adjudication').length,
         sprtApproximate: sprt.report(), pairedSequential: paired.report(), stats,
         releaseEligible: false };
+    if (o.fixedConfirmation) {
+        const { fixedDecision } = require('./pair-calibration');
+        report.fixedConfirmation = { method: 'paired-fixed-400-v1', pairs: completed.length,
+            status: completed.length < 400 ? 'continue' : fixedDecision(report.pairedSequential.pentanomial, 400)
+                ? 'passed' : 'inconclusive' };
+    }
+    return report;
 }
 
 async function play(opening, reverse, o, baseline, candidate, onMove) {
     baseline.setPosition(opening.fen); candidate.setPosition(opening.fen);
-    baseline.searcher.clear(); await candidate.parallelSearcher.clear();
+    baseline.searcher.clear();
+    if (candidate.parallelSearcher) await candidate.parallelSearcher.clear();
+    else candidate.searcher.clear();
+    if (o.baselineLazy) await baseline.parallelSearcher.clear();
     const moves = [], candidateColor = reverse ? 1 : 0;
     while (true) {
         const status = baseline.status();
@@ -155,8 +217,9 @@ async function play(opening, reverse, o, baseline, candidate, onMove) {
         const isCandidate = baseline.position.sideToMove === candidateColor;
         const player = isCandidate ? candidate : baseline;
         const start = performance.now();
-        const result = isCandidate ? await player.searchParallel({ depth: o.depth, timeMs: o.timeMs,
-            mode: o.mode, threads: o.threads, shared: o.shared, batchSize: o.batchSize, useBook: false })
+        const result = isCandidate || o.baselineLazy ? await player.searchParallel({ depth: o.depth, timeMs: o.timeMs,
+            mode: o.mode, threads: o.threads, shared: o.shared, batchSize: o.batchSize,
+            lazySharedGeneration: isCandidate && o.lazySharedGeneration, useBook: false })
             : player.search({ depth: o.depth, timeMs: o.timeMs, useBook: false });
         const wallMs = performance.now() - start;
         const list = new MoveList(); generateAllMoves(player.position, player.position.sideToMove, list);
@@ -172,6 +235,14 @@ async function play(opening, reverse, o, baseline, candidate, onMove) {
         moves.push({ lo: result.moveLo, hi: result.moveHi, move: result.bestMove,
             player: isCandidate ? 'candidate' : 'baseline', score: result.score, depth: result.depth,
             nodes: result.nodes, wallMs, searchMs: result.timeMs, tbHits: result.tbHits || 0,
+            ...(o.baselineSearch ? { policy: result.forced ? null : {
+                profile: player.searcher.activeProfile, lmr: player.searcher.lmr,
+                minDepth: player.searcher.activeLmrMinDepth, moveIndex: player.searcher.activeLmrMoveIndex,
+                maxExtensions: player.searcher.activeMaxExtensions,
+                forcedExtensions: player.searcher.forcedExtensions,
+                promotionExtensions: player.searcher.promotionExtensions,
+                ttHits: result.ttHits, hashfull: result.hashfull
+            }} : {}),
             forced: result.forced === true, pv: result.pvText });
         baseline.position.doMove64(result.moveLo, result.moveHi);
         candidate.position.doMove64(result.moveLo, result.moveHi);
@@ -180,13 +251,129 @@ async function play(opening, reverse, o, baseline, candidate, onMove) {
     }
 }
 
+function matchStatus(report) {
+    return (report.fixedConfirmation || report.pairedSequential).status;
+}
+
+function orderedReport(pairs, o) {
+    const sequential = new PairedSequential(o);
+    let end = 0;
+    while (pairs[end]?.games.length === 2) {
+        const status = sequential.add(...pairs[end++].games.map(game => game.points));
+        if (!o.fixedConfirmation && status !== 'continue') break;
+    }
+    const report = aggregate(pairs.slice(0, end), o);
+    report.pendingGames = pairs.filter(pair => pair?.games.length === 1).length;
+    report.bufferedPairs = pairs.slice(end).filter(pair => pair?.games.length === 2).length;
+    return report;
+}
+
+async function preparePlayers(o, baseline) {
+    const candidate = new Engine({ hashMb: o.hashMb, book: false,
+        searchOptions: { ...o.candidateSearch, freshBounds: o.freshBounds === true, selectiveV1: o.selectiveV1 === true },
+        evalFile: o.candidateEvalFile ?? (baseline.evalFile || false), tablebase: o.tablebase === false ? false : undefined,
+        tablebaseFile: baseline.tablebaseFile || undefined });
+    try {
+        await candidate.prepareParallel({ threads: o.threads, shared: o.shared, mode: o.mode });
+        if (o.baselineLazy) await baseline.prepareParallel({ threads: o.threads, shared: o.shared, mode: 'lazy' });
+        if (o.warmDepth) {
+            if (o.baselineLazy) await baseline.searchParallel({ depth: o.warmDepth, searchForced: true,
+                useBook: false, threads: o.threads, shared: o.shared, mode: 'lazy' });
+            else baseline.search({ depth: o.warmDepth, searchForced: true, useBook: false });
+            await candidate.searchParallel({ depth: o.warmDepth, searchForced: true, useBook: false,
+                threads: o.threads, shared: o.shared, mode: o.mode, lazySharedGeneration: o.lazySharedGeneration });
+        }
+        return candidate;
+    } catch (error) {
+        await candidate.close();
+        throw error;
+    }
+}
+
+async function runPairWorkers(o, openings, pairs, saveGame, getReport) {
+    const pool = [];
+    const serializable = Object.fromEntries(Object.entries(o).filter(([, value]) => typeof value !== 'function'));
+    delete serializable.openingsData;
+    let cursor = 0, running = 0, failed = false;
+    try {
+        await new Promise((resolve, reject) => {
+            function fail(error) { failed = true; reject(error); }
+            function assign(worker) {
+                while (cursor < pairs.length && pairs[cursor]?.games.length === 2) cursor++;
+                const report = getReport();
+                if (failed || o.shouldStop?.() || matchStatus(report) !== 'continue' || cursor === pairs.length) {
+                    if (!running) resolve();
+                    return;
+                }
+                if (cursor >= report.completedPairs + o.pairWorkers && running) return;
+                const index = cursor++, reverse = pairs[index]?.games.length || 0;
+                worker.assignment = { index, reverse };
+                running++;
+                worker.postMessage({ index, reverse, opening: openings[index] });
+            }
+            for (let i = 0; i < Math.min(o.pairWorkers, pairs.filter(pair => pair?.games.length !== 2).length); i++) {
+                const worker = new Worker(__filename, { workerData: { parallelMatch: serializable } });
+                pool.push(worker);
+                worker.on('error', fail);
+                worker.on('exit', code => fail(new Error('Pair worker exited: ' + code)));
+                worker.on('message', message => {
+                    if (failed) return;
+                    try {
+                        if (message.error) throw new Error(message.error);
+                        const assignment = worker.assignment;
+                        if (!assignment || message.index !== assignment.index || message.reverse !== assignment.reverse)
+                            throw new Error('Unexpected result from pair worker');
+                        saveGame(message.index, message.reverse, message.game);
+                        assignment.reverse++;
+                        if (assignment.reverse === 2) {
+                            worker.assignment = null;
+                            running--;
+                            for (const idle of pool) if (!idle.assignment) assign(idle);
+                        }
+                    } catch (error) { fail(error); }
+                });
+                assign(worker);
+            }
+            if (!running) resolve();
+        });
+    } finally {
+        await Promise.all(pool.map(worker => worker.terminate()));
+    }
+}
+
+function servePairs(o) {
+    let baseline, candidate;
+    parentPort.on('message', async ({ index, reverse, opening }) => {
+        try {
+            baseline ||= new Engine({ hashMb: o.hashMb, book: false, searchOptions: o.baselineSearch, tablebase: o.tablebase === false ? false : undefined });
+            candidate ||= await preparePlayers(o, baseline);
+            for (; reverse < 2; reverse++) {
+                const game = await play(opening, reverse, o, baseline, candidate);
+                parentPort.postMessage({ index, reverse, game });
+            }
+        } catch (error) { parentPort.postMessage({ error: error.stack || String(error) }); }
+    });
+}
+
 async function run(input = {}) {
     const o = normalize(input), release = acquire(o.outputDir);
     let baseline, candidate;
     try {
-        baseline = new Engine({ hashMb: o.hashMb, book: false, tablebase: o.tablebase === false ? false : undefined });
+        if (o.excludeOpenings) {
+            o.excludeOpenings = path.resolve(o.excludeOpenings);
+            o.excludedFens = JSON.parse(fs.readFileSync(o.excludeOpenings, 'utf8'));
+            if (!Array.isArray(o.excludedFens) || o.excludedFens.some(fen => typeof fen !== 'string')
+                || o.openingsData) throw new Error('Expected a JSON array of excluded FENs and a PDN input');
+            o.excludedFens = [...new Set(o.excludedFens.map(fen => formatPosition(parsePosition(fen))))].sort();
+        }
+        baseline = new Engine({ hashMb: o.hashMb, book: false, searchOptions: o.baselineSearch, tablebase: o.tablebase === false ? false : undefined });
         const identityData = await provenance(o, baseline), identity = digest(identityData);
         const manifestFile = path.join(o.outputDir, 'campaign.json');
+        const collect = async () => {
+            if (o.openingsData) return o.openingsData.slice(0, o.maxGames / 2);
+            return collectOpenings(o.pdn, o.maxGames / 2, o.openingPly, o.seed,
+                { ...identityData.split, excludedFens: o.excludedFens });
+        };
         let manifest;
         if (fs.existsSync(manifestFile)) {
             if (!o.resume) throw new Error('Existing campaign: use --resume or a new output-dir');
@@ -198,8 +385,7 @@ async function run(input = {}) {
         } else {
             if (fs.readdirSync(o.outputDir).some(f => f !== 'campaign.lock')) throw new Error('Output directory is not empty');
             o.onProgress?.({ phase: 'prepare-openings' });
-            const openings = o.openingsData ? o.openingsData.slice(0, o.maxGames / 2)
-                : await collectOpenings(o.pdn, o.maxGames / 2, o.openingPly, o.seed, identityData.split);
+            const openings = await collect();
             if (openings.length !== o.maxGames / 2) throw new Error('Wrong opening count');
             manifest = { format: 'js-russian-draughts-parallel-match-v1', identity, identityData,
                 openings, openingsSha256: digest(openings) };
@@ -216,14 +402,20 @@ async function run(input = {}) {
             return record.pair;
         });
         // Contiguous progress makes statistical stopping/replay unambiguous.
-        let gap = false;
-        for (const pair of pairs) { if (gap && pair) throw new Error('Noncontiguous checkpoint'); if (!pair || pair.games.length < 2) gap = true; }
-        let report = { ...aggregate(pairs, o), identity, format: manifest.format };
+        if (o.pairWorkers === 1) {
+            let gap = false;
+            for (const pair of pairs) {
+                if (gap && pair) throw new Error('Noncontiguous checkpoint');
+                if (!pair || pair.games.length < 2) gap = true;
+            }
+        }
+        const summarize = () => ({ ...(o.pairWorkers > 1 ? orderedReport(pairs, o) : aggregate(pairs, o)),
+            identity, format: manifest.format });
+        let report = summarize();
         o.assertUnchanged();
-        if (manifest.openings.length < o.maxGames / 2 && report.pairedSequential.status === 'continue') {
+        if (manifest.openings.length < o.maxGames / 2 && matchStatus(report) === 'continue') {
             o.onProgress?.({ phase: 'extend-openings' });
-            const extended = o.openingsData ? o.openingsData.slice(0, o.maxGames / 2)
-                : await collectOpenings(o.pdn, o.maxGames / 2, o.openingPly, o.seed, identityData.split);
+            const extended = await collect();
             if (extended.length !== o.maxGames / 2 || digest(extended.slice(0, manifest.openings.length)) !== manifest.openingsSha256)
                 throw new Error('Extended openings do not preserve the original prefix');
             o.assertUnchanged();
@@ -232,16 +424,23 @@ async function run(input = {}) {
             while (pairs.length < extended.length) pairs.push(null);
         }
         save(path.join(o.outputDir, 'report.json'), report);
-        if (report.pairedSequential.status !== 'continue' || report.games === o.maxGames) return report;
-        candidate = new Engine({ hashMb: o.hashMb, book: false,
-            evalFile: baseline.evalFile || false, tablebase: o.tablebase === false ? false : undefined,
-            tablebaseFile: baseline.tablebaseFile || undefined });
-        await candidate.prepareParallel({ threads: o.threads, shared: o.shared, mode: o.mode });
-        if (o.warmDepth) {
-            baseline.search({ depth: o.warmDepth, searchForced: true, useBook: false });
-            await candidate.searchParallel({ depth: o.warmDepth, searchForced: true, useBook: false,
-                threads: o.threads, shared: o.shared, mode: o.mode });
+        if (matchStatus(report) !== 'continue' || report.games === o.maxGames) return report;
+        function saveGame(index, reverse, game) {
+            const pair = pairs[index] || { index, games: [] };
+            if (pair.games.length !== reverse) throw new Error('Duplicate game checkpoint');
+            validateGame(game, manifest.openings[index], reverse, o);
+            o.assertUnchanged();
+            pair.games.push(game); pairs[index] = pair;
+            save(path.join(o.outputDir, `pair-${String(index).padStart(6, '0')}.json`), { identity, pair, sha256: digest(pair) });
+            report = summarize();
+            save(path.join(o.outputDir, 'report.json'), report);
+            o.onProgress?.({ phase: 'saved', game: index * 2 + reverse + 1, maxGames: o.maxGames, report });
         }
+        if (o.pairWorkers > 1) {
+            await runPairWorkers(o, manifest.openings, pairs, saveGame, () => report);
+            return report;
+        }
+        candidate = await preparePlayers(o, baseline);
         outer: for (let i = 0; i < pairs.length; i++) {
             if (pairs[i]?.games.length === 2) continue;
             const pair = pairs[i] || { index: i, games: [] };
@@ -252,14 +451,8 @@ async function run(input = {}) {
                 o.onProgress?.({ phase: 'game', game: gameNumber, maxGames: o.maxGames, ply: 0 });
                 const game = await play(manifest.openings[i], reverse, o, baseline, candidate,
                     ply => o.onProgress?.({ phase: 'move', game: gameNumber, maxGames: o.maxGames, ply }));
-                validateGame(game, manifest.openings[i], reverse, o);
-                o.assertUnchanged();
-                pair.games.push(game); pairs[i] = pair;
-                save(path.join(o.outputDir, `pair-${String(i).padStart(6, '0')}.json`), { identity, pair, sha256: digest(pair) });
-                report = { ...aggregate(pairs, o), identity, format: manifest.format };
-                save(path.join(o.outputDir, 'report.json'), report);
-                o.onProgress?.({ phase: 'saved', game: gameNumber, maxGames: o.maxGames, report });
-                if (pair.games.length === 2 && report.pairedSequential.status !== 'continue') break outer;
+                saveGame(i, reverse, game);
+                if (matchStatus(report) !== 'continue') break outer;
             }
         }
         return report;
@@ -270,28 +463,42 @@ async function main() {
     const args = process.argv.slice(2), options = {};
     const keys = { '--mode': 'mode', '--threads': 'threads', '--time-ms': 'timeMs', '--games': 'maxGames',
         '--max-ply': 'maxPly', '--depth': 'depth', '--hash-mb': 'hashMb', '--batch-size': 'batchSize',
-        '--warm-depth': 'warmDepth', '--seed': 'seed', '--pdn': 'pdn', '--output-dir': 'outputDir' };
+        '--warm-depth': 'warmDepth', '--seed': 'seed', '--pdn': 'pdn', '--output-dir': 'outputDir',
+        '--pair-workers': 'pairWorkers', '--candidate-eval': 'candidateEvalFile',
+        '--exclude-openings': 'excludeOpenings' };
     for (let i = 0; i < args.length; i++) {
+        if (args[i] === '--baseline-search' || args[i] === '--candidate-search') {
+            const side = args[i] === '--baseline-search' ? 'baselineSearch' : 'candidateSearch';
+            options[side] = JSON.parse(fs.readFileSync(args[++i], 'utf8'));
+            continue;
+        }
+        if (args[i] === '--fresh-bounds') { options.freshBounds = true; continue; }
+        if (args[i] === '--selective-v1') { options.selectiveV1 = true; continue; }
+        if (args[i] === '--fixed-confirmation') { options.fixedConfirmation = true; continue; }
         if (args[i] === '--resume') { options.resume = true; continue; }
         if (args[i] === '--no-tablebase') { options.tablebase = false; continue; }
         if (args[i] === '--private-tt') { options.shared = false; continue; }
+        if (args[i] === '--lazy-shared-generation') { options.lazySharedGeneration = true; continue; }
+        if (args[i] === '--baseline-lazy') { options.baselineLazy = true; continue; }
         const key = keys[args[i]];
         if (!key || args[i + 1] === undefined) throw new Error('Unknown/missing argument: ' + args[i]);
-        options[key] = ['mode', 'pdn', 'outputDir'].includes(key) ? args[++i] : Number(args[++i]);
+        options[key] = ['mode', 'pdn', 'outputDir', 'candidateEvalFile', 'excludeOpenings'].includes(key)
+            ? args[++i] : Number(args[++i]);
     }
     let stop = false, lastProgress = 0;
-    const onSignal = () => { stop = true; console.error('Stopping after the current game is saved. A second Ctrl+C forces exit.'); process.once('SIGINT', () => process.exit(130)); };
+    const onSignal = () => { stop = true; console.error('Stopping after active work is saved. A second Ctrl+C forces exit.'); process.once('SIGINT', () => process.exit(130)); };
     process.once('SIGINT', onSignal); process.once('SIGTERM', onSignal);
     try {
-        console.error('Parallel match: sequential games; checking code/assets/dataset identity.');
+        console.error('Parallel match: checking code/assets/dataset identity.');
         const report = await run({ ...options, shouldStop: () => stop, onProgress: p => {
             if (p.phase === 'move' && Date.now() - lastProgress < 2000) return;
             lastProgress = Date.now();
-            console.error(p.report ? `saved ${p.game}/${p.maxGames} | W-D-L ${p.report.wins}-${p.report.draws}-${p.report.losses} | pairs ${p.report.completedPairs} | ${p.report.pairedSequential.status}`
+            console.error(p.report ? `saved ${p.game}/${p.maxGames} | W-D-L ${p.report.wins}-${p.report.draws}-${p.report.losses} | pairs ${p.report.completedPairs} | ${matchStatus(p.report)}`
                 : p.game ? `game ${p.game}/${p.maxGames} | ply ${p.ply}` : p.phase);
         } });
         console.log(JSON.stringify(report, null, 2));
     } finally { process.removeListener('SIGINT', onSignal); process.removeListener('SIGTERM', onSignal); }
 }
-if (require.main === module) main().catch(e => { console.error(e.stack || e); process.exitCode = 1; });
-module.exports = { normalize, run, play, validateGame, aggregate, acquire, digest };
+if (!isMainThread && workerData?.parallelMatch) servePairs(workerData.parallelMatch);
+else if (require.main === module) main().catch(e => { console.error(e.stack || e); process.exitCode = 1; });
+module.exports = { normalize, run, play, validateGame, aggregate, orderedReport, acquire, digest };

@@ -1,0 +1,2096 @@
+{
+  "format": "promotion-v1",
+  "games": 109617,
+  "pdnSha256": "d31b151de5cb1489bb313914afb4a1ccded98576548378667e2fc3fe2009c10c",
+  "manifestSha256": "b421f546b902e6ab34405ae5e3d8ef83e02f8d172e0f8d92ce750e658831efda",
+  "cases": [
+    {
+      "split": "dev",
+      "gameId": 42885,
+      "ply": 61,
+      "fen": "W:Wh6,g5:Be5,Kc3",
+      "played": "g5-f6",
+      "group": "sacrifice",
+      "line": [
+        "g5-f6",
+        "e5xg7",
+        "h6xf8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "g5-f6"
+      ],
+      "outcomes": {
+        "h6-g7": -1,
+        "g5-f6": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 23699,
+      "ply": 71,
+      "fen": "W:Wg7,e5,e3:BKc5",
+      "played": "e3-f4",
+      "group": "sacrifice",
+      "line": [
+        "e3-d4",
+        "c5xe3",
+        "g7-f8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "g7-f8[D]",
+        "g7-h8[D]",
+        "e5-f6",
+        "e3-d4",
+        "e3-f4"
+      ],
+      "outcomes": {
+        "g7-f8[D]": 0,
+        "g7-h8[D]": 0,
+        "e5-d6": -1,
+        "e5-f6": 0,
+        "e3-d4": 0,
+        "e3-f4": 0
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 12667,
+      "ply": 55,
+      "fen": "W:We7,a3,h2:BKe1",
+      "played": "e7-d8[D]",
+      "group": "sacrifice",
+      "line": [
+        "a3-b4",
+        "e1xa5",
+        "e7-d8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "e7-d8[D]",
+        "e7-f8[D]",
+        "a3-b4"
+      ],
+      "outcomes": {
+        "e7-d8[D]": 0,
+        "e7-f8[D]": 0,
+        "a3-b4": 0,
+        "h2-g3": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 98257,
+      "ply": 49,
+      "fen": "W:Wa7,b4:Bd6,Kh2",
+      "played": "b4-c5",
+      "group": "sacrifice",
+      "line": [
+        "b4-c5",
+        "d6xb4",
+        "a7-b8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "b4-c5"
+      ],
+      "outcomes": {
+        "a7-b8[D]": -1,
+        "b4-a5": -1,
+        "b4-c5": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 55995,
+      "ply": 65,
+      "fen": "W:WKh8,e7:Be3",
+      "played": "h8-d4",
+      "group": "sacrifice",
+      "line": [
+        "h8-d4",
+        "e3xc5",
+        "e7-d8[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "h8-d4"
+      ],
+      "outcomes": {
+        "e7-d8[D]": 0,
+        "e7-f8[D]": 0,
+        "h8-g7": 0,
+        "h8-f6": 0,
+        "h8-e5": 0,
+        "h8-d4": 1,
+        "h8-c3": 0,
+        "h8-b2": 0,
+        "h8-a1": 0
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 16350,
+      "ply": 59,
+      "fen": "W:Wg7,b4,c3:BKb6",
+      "played": "g7-h8[D]",
+      "group": "sacrifice",
+      "line": [
+        "c3-d4",
+        "b6xe3",
+        "g7-f8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "g7-f8[D]",
+        "g7-h8[D]",
+        "b4-a5",
+        "c3-d4"
+      ],
+      "outcomes": {
+        "g7-f8[D]": 0,
+        "g7-h8[D]": 0,
+        "b4-a5": 0,
+        "b4-c5": -1,
+        "c3-d4": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 1414,
+      "ply": 55,
+      "fen": "W:Wc7,f6:Bf8,c3",
+      "played": "c7-b8[D]",
+      "group": "sacrifice",
+      "line": [
+        "f6-g7",
+        "f8xh6",
+        "c7-b8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "c7-b8[D]",
+        "c7-d8[D]",
+        "f6-g7"
+      ],
+      "outcomes": {
+        "c7-b8[D]": 0,
+        "c7-d8[D]": 0,
+        "f6-e7": -1,
+        "f6-g7": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 49463,
+      "ply": 61,
+      "fen": "W:Wc7,h2:Bg5,f4",
+      "played": "c7-d8[D]",
+      "group": "sacrifice",
+      "line": [
+        "h2-g3",
+        "f4xh2",
+        "c7-d8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "c7-d8[D]",
+        "h2-g3"
+      ],
+      "outcomes": {
+        "c7-b8[D]": -1,
+        "c7-d8[D]": 0,
+        "h2-g3": 0
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 59043,
+      "ply": 67,
+      "fen": "W:Wa7,e3:BKb8,h4",
+      "played": "e3-f4",
+      "group": "sacrifice",
+      "line": [
+        "e3-f4",
+        "b8xg3",
+        "a7-b8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "e3-f4"
+      ],
+      "outcomes": {
+        "e3-d4": -1,
+        "e3-f4": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 64346,
+      "ply": 57,
+      "fen": "W:Wa7,h4:Bf6,Kh2",
+      "played": "h4-g5",
+      "group": "sacrifice",
+      "line": [
+        "h4-g5",
+        "f6xh4",
+        "a7-b8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "h4-g5"
+      ],
+      "outcomes": {
+        "a7-b8[D]": -1,
+        "h4-g5": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 78369,
+      "ply": 71,
+      "fen": "W:WKd8,c7,f4:BKh8",
+      "played": "c7-b8[D]",
+      "group": "sacrifice",
+      "line": [
+        "f4-e5",
+        "h8xd4",
+        "c7-b8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "c7-b8[D]",
+        "f4-e5",
+        "f4-g5",
+        "d8-e7",
+        "d8-g5",
+        "d8-h4"
+      ],
+      "outcomes": {
+        "c7-b8[D]": 0,
+        "f4-e5": 0,
+        "f4-g5": 0,
+        "d8-e7": 0,
+        "d8-f6": -1,
+        "d8-g5": 0,
+        "d8-h4": 0
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 104976,
+      "ply": 73,
+      "fen": "W:We7,Kf6:Ba7,Kf4",
+      "played": "e7-d8[D]",
+      "group": "sacrifice",
+      "line": [
+        "f6-g5",
+        "f4xh6",
+        "e7-d8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "e7-d8[D]",
+        "e7-f8[D]",
+        "f6-h8",
+        "f6-g7",
+        "f6-g5",
+        "f6-d4",
+        "f6-h4",
+        "f6-c3",
+        "f6-b2",
+        "f6-a1"
+      ],
+      "outcomes": {
+        "e7-d8[D]": 0,
+        "e7-f8[D]": 0,
+        "f6-h8": 0,
+        "f6-g7": 0,
+        "f6-e5": -1,
+        "f6-g5": 0,
+        "f6-d4": 0,
+        "f6-h4": 0,
+        "f6-c3": 0,
+        "f6-b2": 0,
+        "f6-a1": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 25754,
+      "ply": 61,
+      "fen": "W:Wg7,a3:Be7,c3",
+      "played": "a3-b4",
+      "group": "sacrifice",
+      "line": [
+        "a3-b4",
+        "c3xa5",
+        "g7-h8[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "g7-f8[D]",
+        "a3-b4"
+      ],
+      "outcomes": {
+        "g7-f8[D]": 1,
+        "g7-h8[D]": 0,
+        "a3-b4": 1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 54215,
+      "ply": 71,
+      "fen": "W:WKb8,h4:Be7,e3",
+      "played": "b8-f4",
+      "group": "sacrifice",
+      "line": [
+        "b8-f4",
+        "e3xg5",
+        "h4xd8[D](2:e7,g5)"
+      ],
+      "wdl": 1,
+      "best": [
+        "b8-f4"
+      ],
+      "outcomes": {
+        "h4-g5": 0,
+        "b8-a7": 0,
+        "b8-c7": 0,
+        "b8-d6": 0,
+        "b8-e5": 0,
+        "b8-f4": 1,
+        "b8-g3": 0,
+        "b8-h2": 0
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 97460,
+      "ply": 75,
+      "fen": "W:We7,a5:Ba7,Ke5",
+      "played": "e7-f8[D]",
+      "group": "sacrifice",
+      "line": [
+        "a5-b6",
+        "a7xc5",
+        "e7-d8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "e7-f8[D]",
+        "a5-b6"
+      ],
+      "outcomes": {
+        "e7-d8[D]": -1,
+        "e7-f8[D]": 0,
+        "a5-b6": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 106675,
+      "ply": 72,
+      "fen": "B:Wc5,f2:Bf4,b2",
+      "played": "b2-a1[D]",
+      "group": "sacrifice",
+      "line": [
+        "f4-e3",
+        "f2xd4",
+        "b2-a1[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "f4-e3",
+        "b2-a1[D]"
+      ],
+      "outcomes": {
+        "f4-e3": 1,
+        "f4-g3": 0,
+        "b2-a1[D]": 1,
+        "b2-c1[D]": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 83821,
+      "ply": 54,
+      "fen": "B:WKa7,c3:Ba3,h2",
+      "played": "a3-b2",
+      "group": "sacrifice",
+      "line": [
+        "a3-b2",
+        "c3xa1",
+        "h2-g1[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "a3-b2"
+      ],
+      "outcomes": {
+        "a3-b2": 0,
+        "h2-g1[D]": -1
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 96460,
+      "ply": 66,
+      "fen": "B:WKf8:Bd6,Ke5,f2",
+      "played": "f2-g1[D]",
+      "group": "sacrifice",
+      "line": [
+        "d6-c5",
+        "f8xb4",
+        "f2-e1[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "d6-c5",
+        "f2-e1[D]",
+        "f2-g1[D]",
+        "e5-h8",
+        "e5-g7",
+        "e5-f6",
+        "e5-f4",
+        "e5-g3",
+        "e5-b2",
+        "e5-h2",
+        "e5-a1"
+      ],
+      "outcomes": {
+        "d6-c5": 0,
+        "f2-e1[D]": 0,
+        "f2-g1[D]": 0,
+        "e5-h8": 0,
+        "e5-g7": 0,
+        "e5-f6": 0,
+        "e5-d4": -1,
+        "e5-f4": 0,
+        "e5-c3": -1,
+        "e5-g3": 0,
+        "e5-b2": 0,
+        "e5-h2": 0,
+        "e5-a1": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 82480,
+      "ply": 62,
+      "fen": "B:Wc7,e3:Be7,b2",
+      "played": "e7-d6",
+      "group": "sacrifice",
+      "line": [
+        "e7-d6",
+        "c7xe5",
+        "b2-c1[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "e7-d6"
+      ],
+      "outcomes": {
+        "e7-d6": 1,
+        "e7-f6": 0,
+        "b2-a1[D]": 0,
+        "b2-c1[D]": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 12146,
+      "ply": 60,
+      "fen": "B:WKf8,b6:Bb8,d2",
+      "played": "d2-e1[D]",
+      "group": "sacrifice",
+      "line": [
+        "b8-c7",
+        "b6xd8[D]",
+        "d2-c1[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "b8-c7",
+        "d2-c1[D]",
+        "d2-e1[D]"
+      ],
+      "outcomes": {
+        "b8-a7": -1,
+        "b8-c7": 0,
+        "d2-c1[D]": 0,
+        "d2-e1[D]": 0
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 83520,
+      "ply": 64,
+      "fen": "B:Wa5,e5:Bh2,Kg1",
+      "played": "g1-d4",
+      "group": "sacrifice",
+      "line": [
+        "g1-d4",
+        "e5xc3",
+        "h2-g1[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "g1-d4"
+      ],
+      "outcomes": {
+        "g1-a7": 0,
+        "g1-b6": 0,
+        "g1-c5": 0,
+        "g1-d4": 1,
+        "g1-e3": 0,
+        "g1-f2": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 40068,
+      "ply": 76,
+      "fen": "B:Wf6:Bh2,Kc1",
+      "played": "c1-g5",
+      "group": "sacrifice",
+      "line": [
+        "c1-g5",
+        "f6xh4",
+        "h2-g1[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "c1-g5"
+      ],
+      "outcomes": {
+        "h2-g1[D]": 0,
+        "c1-h6": 0,
+        "c1-g5": 1,
+        "c1-f4": 0,
+        "c1-a3": 0,
+        "c1-e3": 0,
+        "c1-b2": 0,
+        "c1-d2": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 3205,
+      "ply": 64,
+      "fen": "B:WKc5,d4:Bc7,h2",
+      "played": "c7-d6",
+      "group": "sacrifice",
+      "line": [
+        "c7-d6",
+        "c5xf8",
+        "h2-g1[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "c7-d6"
+      ],
+      "outcomes": {
+        "c7-b6": -1,
+        "c7-d6": 0,
+        "h2-g1[D]": -1
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 25658,
+      "ply": 70,
+      "fen": "B:WKb8:Bf6,g5,d2",
+      "played": "d2-e1[D]",
+      "group": "sacrifice",
+      "line": [
+        "g5-f4",
+        "b8xg3",
+        "d2-c1[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "g5-f4",
+        "g5-h4",
+        "d2-c1[D]",
+        "d2-e1[D]"
+      ],
+      "outcomes": {
+        "f6-e5": -1,
+        "g5-f4": 0,
+        "g5-h4": 0,
+        "d2-c1[D]": 0,
+        "d2-e1[D]": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 42948,
+      "ply": 64,
+      "fen": "B:WKe7:Bh6,c5,f2",
+      "played": "c5-d4",
+      "group": "sacrifice",
+      "line": [
+        "c5-b4",
+        "e7xa3",
+        "f2-e1[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "c5-b4",
+        "c5-d4",
+        "f2-e1[D]",
+        "f2-g1[D]"
+      ],
+      "outcomes": {
+        "h6-g5": -1,
+        "c5-b4": 0,
+        "c5-d4": 0,
+        "f2-e1[D]": 0,
+        "f2-g1[D]": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 67699,
+      "ply": 66,
+      "fen": "B:Wh4,g1:Be3,h2",
+      "played": "e3-f2",
+      "group": "sacrifice",
+      "line": [
+        "e3-f2",
+        "g1xe3",
+        "h2-g1[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "e3-f2"
+      ],
+      "outcomes": {
+        "e3-d2": 0,
+        "e3-f2": 1
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 81542,
+      "ply": 66,
+      "fen": "B:Wh6,Kh2:Bf8,b2",
+      "played": "b2-a1[D]",
+      "group": "sacrifice",
+      "line": [
+        "f8-g7",
+        "h6xf8[D]",
+        "b2-a1[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "f8-e7",
+        "f8-g7",
+        "b2-a1[D]"
+      ],
+      "outcomes": {
+        "f8-e7": 0,
+        "f8-g7": 0,
+        "b2-a1[D]": 0,
+        "b2-c1[D]": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 30949,
+      "ply": 70,
+      "fen": "B:WKa7,h2:Bb2,Kg1",
+      "played": "b2-a1[D]",
+      "group": "sacrifice",
+      "line": [
+        "g1-f2",
+        "a7xg1",
+        "b2-a1[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "b2-a1[D]",
+        "b2-c1[D]",
+        "g1-d4",
+        "g1-e3",
+        "g1-f2"
+      ],
+      "outcomes": {
+        "b2-a1[D]": 0,
+        "b2-c1[D]": 0,
+        "g1-b6": -1,
+        "g1-c5": -1,
+        "g1-d4": 0,
+        "g1-e3": 0,
+        "g1-f2": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 32099,
+      "ply": 62,
+      "fen": "B:Wh6,d4:Bf6,b2",
+      "played": "b2-a1[D]",
+      "group": "sacrifice",
+      "line": [
+        "f6-g5",
+        "h6xf4",
+        "b2-c1[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "f6-g5"
+      ],
+      "outcomes": {
+        "f6-e5": 0,
+        "f6-g5": 1,
+        "b2-a1[D]": 0,
+        "b2-c1[D]": 0
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 98074,
+      "ply": 58,
+      "fen": "B:Wg5,c1:Be5,h2",
+      "played": "e5-f4",
+      "group": "sacrifice",
+      "line": [
+        "e5-f4",
+        "g5xe3",
+        "h2-g1[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "e5-f4"
+      ],
+      "outcomes": {
+        "e5-d4": 0,
+        "e5-f4": 1,
+        "h2-g1[D]": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 86642,
+      "ply": 75,
+      "fen": "W:Wb6,a3:BKa5",
+      "played": "b6-a7",
+      "group": "intercept",
+      "line": [
+        "b6-c7",
+        "a5xd8"
+      ],
+      "wdl": 0,
+      "best": [
+        "b6-a7"
+      ],
+      "outcomes": {
+        "b6-a7": 0,
+        "b6-c7": -1,
+        "a3-b4": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 2035,
+      "ply": 63,
+      "fen": "W:Wf6,b4:BKa7,d6",
+      "played": "f6-g7",
+      "group": "intercept",
+      "line": [
+        "f6-e7",
+        "d6xf8"
+      ],
+      "wdl": 0,
+      "best": [
+        "f6-g7"
+      ],
+      "outcomes": {
+        "f6-e7": -1,
+        "f6-g7": 0,
+        "b4-a5": -1,
+        "b4-c5": -1
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 84718,
+      "ply": 61,
+      "fen": "W:Wh6,h4:BKf8,b6",
+      "played": "h4-g5",
+      "group": "intercept",
+      "line": [
+        "h6-g7",
+        "f8xh6"
+      ],
+      "wdl": 0,
+      "best": [
+        "h4-g5"
+      ],
+      "outcomes": {
+        "h6-g7": -1,
+        "h4-g5": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 37002,
+      "ply": 57,
+      "fen": "W:Wb6,c3,c1:BKe1",
+      "played": "c3-d4",
+      "group": "intercept",
+      "line": [
+        "b6-c7",
+        "e1xd8(2:c7,c3)"
+      ],
+      "wdl": 0,
+      "best": [
+        "b6-a7",
+        "c3-d4",
+        "c1-d2"
+      ],
+      "outcomes": {
+        "b6-a7": 0,
+        "b6-c7": -1,
+        "c3-b4": -1,
+        "c3-d4": 0,
+        "c1-b2": -1,
+        "c1-d2": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 13317,
+      "ply": 61,
+      "fen": "W:Wd6,a3:Bd8,b6",
+      "played": "d6-c7",
+      "group": "intercept",
+      "line": [
+        "d6-e7",
+        "d8xf6"
+      ],
+      "wdl": 0,
+      "best": [
+        "d6-c7",
+        "a3-b4"
+      ],
+      "outcomes": {
+        "d6-c7": 0,
+        "d6-e7": -1,
+        "a3-b4": 0
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 11559,
+      "ply": 71,
+      "fen": "W:Wd6:Bf6",
+      "played": "d6-c7",
+      "group": "intercept",
+      "line": [
+        "d6-e7",
+        "f6xd8"
+      ],
+      "wdl": 1,
+      "best": [
+        "d6-c7"
+      ],
+      "outcomes": {
+        "d6-c7": 1,
+        "d6-e7": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 14203,
+      "ply": 57,
+      "fen": "W:Wd6,f4:Ba7,Kc1",
+      "played": "d6-c7",
+      "group": "intercept",
+      "line": [
+        "d6-e7",
+        "c1xd8(2:e7,f4)"
+      ],
+      "wdl": 0,
+      "best": [
+        "d6-c7",
+        "f4-e5",
+        "f4-g5"
+      ],
+      "outcomes": {
+        "d6-c7": 0,
+        "d6-e7": -1,
+        "f4-e5": 0,
+        "f4-g5": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 14480,
+      "ply": 83,
+      "fen": "W:WKg7,f6,g5:BKb4",
+      "played": "g5-h6",
+      "group": "intercept",
+      "line": [
+        "f6-e7",
+        "b4xf4(3:e7,g7,g5)"
+      ],
+      "wdl": 0,
+      "best": [
+        "g5-h6",
+        "g7-f8",
+        "g7-h8",
+        "g7-h6"
+      ],
+      "outcomes": {
+        "f6-e7": -1,
+        "g5-h6": 0,
+        "g7-f8": 0,
+        "g7-h8": 0,
+        "g7-h6": 0
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 74627,
+      "ply": 51,
+      "fen": "W:Wb6:Bd8,h6,Ke1",
+      "played": "b6-a7",
+      "group": "intercept",
+      "line": [
+        "b6-c7",
+        "d8xb6"
+      ],
+      "wdl": 0,
+      "best": [
+        "b6-a7"
+      ],
+      "outcomes": {
+        "b6-a7": 0,
+        "b6-c7": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 65920,
+      "ply": 73,
+      "fen": "W:Wb6,d2:Be7,Kc1",
+      "played": "b6-a7",
+      "group": "intercept",
+      "line": [
+        "b6-c7",
+        "c1xb8(2:c7,d2)"
+      ],
+      "wdl": 0,
+      "best": [
+        "b6-a7"
+      ],
+      "outcomes": {
+        "b6-a7": 0,
+        "b6-c7": -1,
+        "d2-c3": -1,
+        "d2-e3": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 77105,
+      "ply": 51,
+      "fen": "W:Wf6:Bf8,Kh6,c5",
+      "played": "f6-g7",
+      "group": "intercept",
+      "line": [
+        "f6-e7",
+        "f8xd6"
+      ],
+      "wdl": 0,
+      "best": [
+        "f6-g7"
+      ],
+      "outcomes": {
+        "f6-e7": -1,
+        "f6-g7": 0
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 87321,
+      "ply": 57,
+      "fen": "W:Wd6,h2:Bf6,h4",
+      "played": "d6-c7",
+      "group": "intercept",
+      "line": [
+        "d6-e7",
+        "f6xd8"
+      ],
+      "wdl": 1,
+      "best": [
+        "d6-c7"
+      ],
+      "outcomes": {
+        "d6-c7": 1,
+        "d6-e7": -1,
+        "h2-g3": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 2271,
+      "ply": 65,
+      "fen": "W:Wd6:Bf8,h6,Ke1",
+      "played": "d6-c7",
+      "group": "intercept",
+      "line": [
+        "d6-e7",
+        "f8xd6"
+      ],
+      "wdl": 0,
+      "best": [
+        "d6-c7"
+      ],
+      "outcomes": {
+        "d6-c7": 0,
+        "d6-e7": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 28531,
+      "ply": 57,
+      "fen": "W:Wd6,d2:Bf6,b4",
+      "played": "d6-c7",
+      "group": "intercept",
+      "line": [
+        "d6-e7",
+        "f6xd8"
+      ],
+      "wdl": 0,
+      "best": [
+        "d6-c7",
+        "d2-c3",
+        "d2-e3"
+      ],
+      "outcomes": {
+        "d6-c7": 0,
+        "d6-e7": -1,
+        "d2-c3": 0,
+        "d2-e3": 0
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 105497,
+      "ply": 55,
+      "fen": "W:Wh6,g5:Bf8,d2",
+      "played": "g5-f6",
+      "group": "intercept",
+      "line": [
+        "h6-g7",
+        "f8xf4(2:g7,g5)"
+      ],
+      "wdl": 0,
+      "best": [
+        "g5-f6"
+      ],
+      "outcomes": {
+        "h6-g7": -1,
+        "g5-f6": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 93688,
+      "ply": 52,
+      "fen": "B:Wc3,f2:Bg5,a3",
+      "played": "g5-f4",
+      "group": "intercept",
+      "line": [
+        "a3-b2",
+        "c3xa1"
+      ],
+      "wdl": 1,
+      "best": [
+        "g5-f4"
+      ],
+      "outcomes": {
+        "g5-f4": 1,
+        "g5-h4": 0,
+        "a3-b2": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 5288,
+      "ply": 58,
+      "fen": "B:WKh8,e1:Bf4,e3",
+      "played": "f4-g3",
+      "group": "intercept",
+      "line": [
+        "e3-f2",
+        "e1xe5(2:f4,f2)"
+      ],
+      "wdl": 0,
+      "best": [
+        "f4-g3"
+      ],
+      "outcomes": {
+        "f4-g3": 0,
+        "e3-d2": -1,
+        "e3-f2": -1
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 65961,
+      "ply": 64,
+      "fen": "B:Wa5,Kc5:Bc7,g3",
+      "played": "c7-d6",
+      "group": "intercept",
+      "line": [
+        "g3-f2",
+        "c5xg1"
+      ],
+      "wdl": 0,
+      "best": [
+        "c7-d6"
+      ],
+      "outcomes": {
+        "c7-b6": -1,
+        "c7-d6": 0,
+        "g3-f2": -1,
+        "g3-h2": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 26343,
+      "ply": 64,
+      "fen": "B:We3,g3:Bh6,c3",
+      "played": "c3-b2",
+      "group": "intercept",
+      "line": [
+        "c3-d2",
+        "e3xc1"
+      ],
+      "wdl": 1,
+      "best": [
+        "c3-b2"
+      ],
+      "outcomes": {
+        "h6-g5": 0,
+        "c3-b2": 1,
+        "c3-d2": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 102506,
+      "ply": 62,
+      "fen": "B:Wf6,c5,e3:Bc3",
+      "played": "c3-b2",
+      "group": "intercept",
+      "line": [
+        "c3-d2",
+        "e3xc1"
+      ],
+      "wdl": 0,
+      "best": [
+        "c3-b2"
+      ],
+      "outcomes": {
+        "c3-b2": 0,
+        "c3-d2": -1
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 87016,
+      "ply": 68,
+      "fen": "B:WKb8,g1:Bh4,e3",
+      "played": "h4-g3",
+      "group": "intercept",
+      "line": [
+        "e3-f2",
+        "g1xe3"
+      ],
+      "wdl": 0,
+      "best": [
+        "h4-g3"
+      ],
+      "outcomes": {
+        "h4-g3": 0,
+        "e3-d2": -1,
+        "e3-f2": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 60078,
+      "ply": 70,
+      "fen": "B:Wa3,g3:Bh8,c3",
+      "played": "h8-g7",
+      "group": "intercept",
+      "line": [
+        "c3-b2",
+        "a3xc1"
+      ],
+      "wdl": 1,
+      "best": [
+        "h8-g7",
+        "c3-d2"
+      ],
+      "outcomes": {
+        "h8-g7": 1,
+        "c3-b2": -1,
+        "c3-d2": 1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 74530,
+      "ply": 48,
+      "fen": "B:Wc3,g3:Bd8,e3",
+      "played": "d8-e7",
+      "group": "intercept",
+      "line": [
+        "e3-f2",
+        "g3xe1"
+      ],
+      "wdl": 0,
+      "best": [
+        "d8-c7",
+        "d8-e7"
+      ],
+      "outcomes": {
+        "d8-c7": 0,
+        "d8-e7": 0,
+        "e3-d2": -1,
+        "e3-f2": -1
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 18619,
+      "ply": 52,
+      "fen": "B:Wh4,e1:Bc3",
+      "played": "c3-b2",
+      "group": "intercept",
+      "line": [
+        "c3-d2",
+        "e1xc3"
+      ],
+      "wdl": 1,
+      "best": [
+        "c3-b2"
+      ],
+      "outcomes": {
+        "c3-b2": 1,
+        "c3-d2": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 91889,
+      "ply": 58,
+      "fen": "B:WKg7:Bd6,a5,a3",
+      "played": "d6-c5",
+      "group": "intercept",
+      "line": [
+        "a3-b2",
+        "g7xa1"
+      ],
+      "wdl": 0,
+      "best": [
+        "d6-c5",
+        "a5-b4"
+      ],
+      "outcomes": {
+        "d6-c5": 0,
+        "d6-e5": -1,
+        "a5-b4": 0,
+        "a3-b2": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 98672,
+      "ply": 70,
+      "fen": "B:We5,c1:Bc7,a3",
+      "played": "c7-b6",
+      "group": "intercept",
+      "line": [
+        "a3-b2",
+        "c1xa3"
+      ],
+      "wdl": 0,
+      "best": [
+        "c7-b6"
+      ],
+      "outcomes": {
+        "c7-b6": 0,
+        "c7-d6": -1,
+        "a3-b2": -1
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 96388,
+      "ply": 48,
+      "fen": "B:WKf8:Bg7,b6,c3",
+      "played": "g7-f6",
+      "group": "intercept",
+      "line": [
+        "c3-d2",
+        "f8xc1(2:g7,d2)"
+      ],
+      "wdl": 0,
+      "best": [
+        "g7-f6",
+        "g7-h6",
+        "b6-a5",
+        "c3-b2"
+      ],
+      "outcomes": {
+        "g7-f6": 0,
+        "g7-h6": 0,
+        "b6-a5": 0,
+        "b6-c5": -1,
+        "c3-b2": 0,
+        "c3-d2": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 88996,
+      "ply": 104,
+      "fen": "B:WKa5:BKf8,Kh8,c3",
+      "played": "c3-b2",
+      "group": "intercept",
+      "line": [
+        "c3-d2",
+        "a5xe1"
+      ],
+      "wdl": 1,
+      "best": [
+        "c3-b2",
+        "f8-b4"
+      ],
+      "outcomes": {
+        "c3-b2": 1,
+        "c3-d2": 0,
+        "f8-e7": 0,
+        "f8-g7": 0,
+        "f8-d6": 0,
+        "f8-h6": 0,
+        "f8-c5": 0,
+        "f8-b4": 1,
+        "f8-a3": 0,
+        "h8-g7": 0,
+        "h8-f6": 0,
+        "h8-e5": 0,
+        "h8-d4": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 93578,
+      "ply": 48,
+      "fen": "B:WKb8,e1:Ba5,g3",
+      "played": "g3-h2",
+      "group": "intercept",
+      "line": [
+        "g3-f2",
+        "e1xg3"
+      ],
+      "wdl": 0,
+      "best": [
+        "g3-h2"
+      ],
+      "outcomes": {
+        "a5-b4": -1,
+        "g3-f2": -1,
+        "g3-h2": 0
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 5884,
+      "ply": 58,
+      "fen": "B:Wh4,a1:Bf8,a3",
+      "played": "f8-e7",
+      "group": "intercept",
+      "line": [
+        "a3-b2",
+        "a1xc3"
+      ],
+      "wdl": 0,
+      "best": [
+        "f8-e7"
+      ],
+      "outcomes": {
+        "f8-e7": 0,
+        "f8-g7": -1,
+        "a3-b2": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 98090,
+      "ply": 71,
+      "fen": "W:Wg7,h4:BKc1",
+      "played": "g7-h8[D]",
+      "group": "free",
+      "line": [
+        "g7-h8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "g7-f8[D]",
+        "g7-h8[D]"
+      ],
+      "outcomes": {
+        "g7-f8[D]": 0,
+        "g7-h8[D]": 0,
+        "h4-g5": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 19048,
+      "ply": 69,
+      "fen": "W:Wc7:Ba7,g7",
+      "played": "c7-d8[D]",
+      "group": "free",
+      "line": [
+        "c7-d8[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "c7-d8[D]"
+      ],
+      "outcomes": {
+        "c7-b8[D]": 0,
+        "c7-d8[D]": 1
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 19408,
+      "ply": 61,
+      "fen": "W:Wc7,h2:Bf8,e5",
+      "played": "c7-d8[D]",
+      "group": "free",
+      "line": [
+        "c7-d8[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "c7-d8[D]"
+      ],
+      "outcomes": {
+        "c7-b8[D]": 0,
+        "c7-d8[D]": 1,
+        "h2-g3": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 23201,
+      "ply": 73,
+      "fen": "W:Wc7:Be7,h4,Ke1",
+      "played": "c7-b8[D]",
+      "group": "free",
+      "line": [
+        "c7-b8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "c7-b8[D]"
+      ],
+      "outcomes": {
+        "c7-b8[D]": 0,
+        "c7-d8[D]": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 36006,
+      "ply": 59,
+      "fen": "W:Wg7,g1:Bd4,g3",
+      "played": "g7-h8[D]",
+      "group": "free",
+      "line": [
+        "g7-h8[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "g7-h8[D]"
+      ],
+      "outcomes": {
+        "g7-f8[D]": 0,
+        "g7-h8[D]": 1,
+        "g1-f2": 0,
+        "g1-h2": 0
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 90090,
+      "ply": 61,
+      "fen": "W:We7,d2:Ba7,f4",
+      "played": "e7-f8[D]",
+      "group": "free",
+      "line": [
+        "e7-f8[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "e7-f8[D]"
+      ],
+      "outcomes": {
+        "e7-d8[D]": 0,
+        "e7-f8[D]": 1,
+        "d2-c3": 0,
+        "d2-e3": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 78476,
+      "ply": 65,
+      "fen": "W:Wg7,e5,g5:BKf8",
+      "played": "g5-h6",
+      "group": "free",
+      "line": [
+        "g7-h8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "g7-h8[D]",
+        "e5-f6",
+        "g5-f6",
+        "g5-h6"
+      ],
+      "outcomes": {
+        "g7-h8[D]": 0,
+        "e5-d6": -1,
+        "e5-f6": 0,
+        "g5-f6": 0,
+        "g5-h6": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 87197,
+      "ply": 79,
+      "fen": "W:Wg7,f2:BKc1",
+      "played": "g7-h8[D]",
+      "group": "free",
+      "line": [
+        "g7-h8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "g7-f8[D]",
+        "g7-h8[D]",
+        "f2-g3"
+      ],
+      "outcomes": {
+        "g7-f8[D]": 0,
+        "g7-h8[D]": 0,
+        "f2-e3": -1,
+        "f2-g3": 0
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 91530,
+      "ply": 53,
+      "fen": "W:Wg7,a5,d2:BKc1",
+      "played": "d2-c3",
+      "group": "free",
+      "line": [
+        "g7-h8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "g7-f8[D]",
+        "g7-h8[D]",
+        "a5-b6",
+        "d2-c3"
+      ],
+      "outcomes": {
+        "g7-f8[D]": 0,
+        "g7-h8[D]": 0,
+        "a5-b6": 0,
+        "d2-c3": 0,
+        "d2-e3": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 763,
+      "ply": 67,
+      "fen": "W:Wg7:Be7,h4,b2",
+      "played": "g7-f8[D]",
+      "group": "free",
+      "line": [
+        "g7-f8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "g7-f8[D]"
+      ],
+      "outcomes": {
+        "g7-f8[D]": 0,
+        "g7-h8[D]": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 90492,
+      "ply": 63,
+      "fen": "W:Wg7,h4:Ba5,Kc1",
+      "played": "g7-h8[D]",
+      "group": "free",
+      "line": [
+        "g7-h8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "g7-f8[D]",
+        "g7-h8[D]"
+      ],
+      "outcomes": {
+        "g7-f8[D]": 0,
+        "g7-h8[D]": 0,
+        "h4-g5": -1
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 56951,
+      "ply": 63,
+      "fen": "W:Wg7:Bd6,b2,d2",
+      "played": "g7-f8[D]",
+      "group": "free",
+      "line": [
+        "g7-f8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "g7-f8[D]"
+      ],
+      "outcomes": {
+        "g7-f8[D]": 0,
+        "g7-h8[D]": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 78172,
+      "ply": 79,
+      "fen": "W:Wg7,a5,Kg1:BKe5",
+      "played": "g7-h8[D]",
+      "group": "free",
+      "line": [
+        "g7-h8[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "g7-h8[D]"
+      ],
+      "outcomes": {
+        "g7-f8[D]": 0,
+        "g7-h8[D]": 1,
+        "a5-b6": 0,
+        "g1-a7": 0,
+        "g1-b6": 0,
+        "g1-c5": 0,
+        "g1-d4": 0,
+        "g1-e3": 0,
+        "g1-f2": 0,
+        "g1-h2": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 109166,
+      "ply": 65,
+      "fen": "W:Wg7:BKa7,e5",
+      "played": "g7-f8[D]",
+      "group": "free",
+      "line": [
+        "g7-f8[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "g7-f8[D]"
+      ],
+      "outcomes": {
+        "g7-f8[D]": 0,
+        "g7-h8[D]": -1
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 64177,
+      "ply": 69,
+      "fen": "W:Wc7,h4:Bh6,e5",
+      "played": "c7-b8[D]",
+      "group": "free",
+      "line": [
+        "c7-d8[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "c7-b8[D]",
+        "c7-d8[D]"
+      ],
+      "outcomes": {
+        "c7-b8[D]": 1,
+        "c7-d8[D]": 1,
+        "h4-g5": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 33998,
+      "ply": 64,
+      "fen": "B:We5,e3:Bh4,b2",
+      "played": "b2-c1[D]",
+      "group": "free",
+      "line": [
+        "b2-c1[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "b2-c1[D]"
+      ],
+      "outcomes": {
+        "h4-g3": 0,
+        "b2-a1[D]": 0,
+        "b2-c1[D]": 1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 46858,
+      "ply": 64,
+      "fen": "B:WKa5,d4,c3:Bf2",
+      "played": "f2-g1[D]",
+      "group": "free",
+      "line": [
+        "f2-g1[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "f2-g1[D]"
+      ],
+      "outcomes": {
+        "f2-e1[D]": -1,
+        "f2-g1[D]": 0
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 93010,
+      "ply": 60,
+      "fen": "B:Wa5,c5,c3:Bf2",
+      "played": "f2-g1[D]",
+      "group": "free",
+      "line": [
+        "f2-g1[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "f2-g1[D]"
+      ],
+      "outcomes": {
+        "f2-e1[D]": -1,
+        "f2-g1[D]": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 8417,
+      "ply": 70,
+      "fen": "B:Wc5,f2:Bf4,h2",
+      "played": "h2-g1[D]",
+      "group": "free",
+      "line": [
+        "h2-g1[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "h2-g1[D]"
+      ],
+      "outcomes": {
+        "f4-e3": 0,
+        "f4-g3": 0,
+        "h2-g1[D]": 1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 23215,
+      "ply": 70,
+      "fen": "B:Wc5,Kd4:Bg5,h2",
+      "played": "h2-g1[D]",
+      "group": "free",
+      "line": [
+        "h2-g1[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "g5-f4",
+        "h2-g1[D]"
+      ],
+      "outcomes": {
+        "g5-f4": 0,
+        "g5-h4": -1,
+        "h2-g1[D]": 0
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 34926,
+      "ply": 62,
+      "fen": "B:WKb8:Bd6,d2,h2",
+      "played": "d2-c1[D]",
+      "group": "free",
+      "line": [
+        "d2-c1[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "d2-c1[D]"
+      ],
+      "outcomes": {
+        "d6-c5": 0,
+        "d6-e5": 0,
+        "d2-c1[D]": 1,
+        "d2-e1[D]": 0,
+        "h2-g1[D]": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 51870,
+      "ply": 72,
+      "fen": "B:Wd4,h4:Ba5,b2",
+      "played": "b2-a1[D]",
+      "group": "free",
+      "line": [
+        "b2-a1[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "b2-a1[D]"
+      ],
+      "outcomes": {
+        "a5-b4": 0,
+        "b2-a1[D]": 1,
+        "b2-c1[D]": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 11477,
+      "ply": 68,
+      "fen": "B:Wd4,h4:Bf8,f2",
+      "played": "f2-g1[D]",
+      "group": "free",
+      "line": [
+        "f2-g1[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "f2-e1[D]",
+        "f2-g1[D]"
+      ],
+      "outcomes": {
+        "f8-e7": 0,
+        "f8-g7": 0,
+        "f2-e1[D]": 1,
+        "f2-g1[D]": 1
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 915,
+      "ply": 60,
+      "fen": "B:Wa5,c5:Bh2,Ka1",
+      "played": "h2-g1[D]",
+      "group": "free",
+      "line": [
+        "h2-g1[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "h2-g1[D]",
+        "a1-f6",
+        "a1-e5"
+      ],
+      "outcomes": {
+        "h2-g1[D]": 1,
+        "a1-h8": 0,
+        "a1-g7": 0,
+        "a1-f6": 1,
+        "a1-e5": 1,
+        "a1-d4": 0,
+        "a1-c3": 0,
+        "a1-b2": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 47939,
+      "ply": 58,
+      "fen": "B:WKg5,f4,h4:Bb2",
+      "played": "b2-a1[D]",
+      "group": "free",
+      "line": [
+        "b2-a1[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "b2-a1[D]"
+      ],
+      "outcomes": {
+        "b2-a1[D]": 0,
+        "b2-c1[D]": -1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 35619,
+      "ply": 58,
+      "fen": "B:Wc3,e3:Bd6,h2",
+      "played": "h2-g1[D]",
+      "group": "free",
+      "line": [
+        "h2-g1[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "h2-g1[D]"
+      ],
+      "outcomes": {
+        "d6-c5": 0,
+        "d6-e5": 0,
+        "h2-g1[D]": 1
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 34830,
+      "ply": 70,
+      "fen": "B:Wh4,a3:Bf6,d2",
+      "played": "d2-e1[D]",
+      "group": "free",
+      "line": [
+        "d2-e1[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "d2-c1[D]",
+        "d2-e1[D]"
+      ],
+      "outcomes": {
+        "f6-e5": 0,
+        "f6-g5": 0,
+        "d2-c1[D]": 1,
+        "d2-e1[D]": 1
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 1995,
+      "ply": 72,
+      "fen": "B:Wd4,f4:Bd6,b2",
+      "played": "b2-a1[D]",
+      "group": "free",
+      "line": [
+        "b2-a1[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "b2-a1[D]"
+      ],
+      "outcomes": {
+        "d6-c5": 0,
+        "d6-e5": 0,
+        "b2-a1[D]": 1,
+        "b2-c1[D]": 0
+      }
+    },
+    {
+      "split": "dev",
+      "gameId": 78338,
+      "ply": 84,
+      "fen": "B:WKe3:BKb8,Ke5,b2",
+      "played": "b8-a7",
+      "group": "free",
+      "line": [
+        "b2-c1[D]"
+      ],
+      "wdl": 1,
+      "best": [
+        "b2-a1[D]",
+        "b2-c1[D]",
+        "b8-a7",
+        "b8-c7",
+        "b8-d6",
+        "e5-h8",
+        "e5-c7",
+        "e5-g7",
+        "e5-d6",
+        "e5-f6",
+        "e5-c3",
+        "e5-g3",
+        "e5-h2"
+      ],
+      "outcomes": {
+        "b2-a1[D]": 1,
+        "b2-c1[D]": 1,
+        "b8-a7": 1,
+        "b8-c7": 1,
+        "b8-d6": 1,
+        "e5-h8": 1,
+        "e5-c7": 1,
+        "e5-g7": 1,
+        "e5-d6": 1,
+        "e5-f6": 1,
+        "e5-d4": 0,
+        "e5-f4": 0,
+        "e5-c3": 1,
+        "e5-g3": 1,
+        "e5-h2": 1
+      }
+    },
+    {
+      "split": "holdout",
+      "gameId": 100002,
+      "ply": 62,
+      "fen": "B:WKh8,e3:Bb2",
+      "played": "b2-c1[D]",
+      "group": "free",
+      "line": [
+        "b2-c1[D]"
+      ],
+      "wdl": 0,
+      "best": [
+        "b2-c1[D]"
+      ],
+      "outcomes": {
+        "b2-a1[D]": -1,
+        "b2-c1[D]": 0
+      }
+    }
+  ]
+}

@@ -41,12 +41,13 @@ function play(opening, white, black, maxPly, totals) {
     const pos = nnue ? NnuePosition.from(parsed, nnue) : parsed, list = new MoveList(), moves = [];
     let forcedMoves = 0;
     white.searcher.clear(); black.searcher.clear();
-    for (let ply = 0; ply < maxPly; ply++) {
-        if (pos.repetitionCount() >= 3 || pos.reversiblePly >= 30)
-            return { result: 0.5, reason: 'rule-draw', plies: ply, moves, forcedMoves };
+    for (let ply = 0; ply <= maxPly; ply++) {
         generateAllMoves(pos, pos.sideToMove, list);
         if (!list.count) return { result: pos.sideToMove === WHITE ? 0 : 1,
             reason: 'no-legal-moves', plies: ply, moves, forcedMoves };
+        if (pos.repetitionCount() >= 3 || pos.reversiblePly >= 30)
+            return { result: 0.5, reason: 'rule-draw', plies: ply, moves, forcedMoves };
+        if (ply === maxPly) break;
         const player = pos.sideToMove === WHITE ? white : black;
         let selected = player.book && player.book.probe(pos, 0), found;
         if (list.count === 1 && player.skipForcedSearch) {
@@ -77,10 +78,6 @@ function makePlayers(options) {
 }
 
 async function run(options, players = null) {
-    const openingCount = Math.ceil(options.maxGames / 2);
-    const openings = options.openingsData || await collectOpenings(options.pdn, openingCount,
-        options.openingPly, options.seed, options.openingSplit);
-    const { baseline, candidate } = players || makePlayers(options);
     const totals = { baseline: { searches: 0, nodes: 0, ms: 0 }, candidate: { searches: 0, nodes: 0, ms: 0 } };
     const sprt = new Sprt(options), games = [];
     let wins = 0, draws = 0, losses = 0;
@@ -93,8 +90,14 @@ async function run(options, players = null) {
             || (previous.baselineSha256 || '') !== (options.baselineSha256 || '')
             || (previous.evalSha256 || '') !== (options.evalSha256 || '')
             || previous.depth !== options.depth || (previous.timeMs ?? null) !== (options.timeMs ?? null)
+            || previous.maxPly !== options.maxPly || previous.openingPly !== options.openingPly
+            || previous.seed !== options.seed
             || (previous.skipForcedSearch === true) !== (options.skipForcedSearch === true)
-            || previous.openingSplit?.mode !== options.openingSplit?.mode)
+            || previous.openingSplit?.mode !== options.openingSplit?.mode
+            || previous.openingSplit?.validationModulo !== options.openingSplit?.validationModulo
+            || previous.openingSplit?.validationFold !== options.openingSplit?.validationFold
+            || Boolean(previous.openingSplit?.uniquePositions) !== Boolean(options.openingSplit?.uniquePositions)
+            || ['elo0', 'elo1', 'alpha', 'beta'].some(key => previous.sprt?.[key] !== sprt[key]))
             throw new Error('Resume report is incompatible with this campaign');
         for (const game of previous.games || []) {
             sprt.add(game.points); games.push(game);
@@ -103,6 +106,13 @@ async function run(options, players = null) {
         for (const key of ['baseline', 'candidate']) if (previous.speed?.[key])
             Object.assign(totals[key], previous.speed[key], { nps: undefined });
     }
+    if (games.length >= options.maxGames
+        || (options.stopOnDecision !== false && games.length % 2 === 0 && sprt.status() !== 'continue'))
+        return makeReport(options, wins, draws, losses, sprt, totals, games);
+    const openingCount = Math.ceil(options.maxGames / 2);
+    const openings = options.openingsData || await collectOpenings(options.pdn, openingCount,
+        options.openingPly, options.seed, options.openingSplit);
+    const { baseline, candidate } = players || makePlayers(options);
     let gameIndex = 0, resumedGames = games.length;
     outer: for (let i = 0; i < openings.length; i++) {
         for (let reverse = 0; reverse < 2; reverse++) {
@@ -174,14 +184,23 @@ async function main() {
     if (kind === 'search') {
         if (!options.baselineFile || !evalArgument) throw new Error('search SPRT requires baseline search file and EvalFile');
         options.evalFile = path.resolve(evalArgument); options.evalSha256 = sha256(options.evalFile);
-        if (process.argv[14] != null) {
-            options.timeMs = Number(process.argv[14]);
-            if (!(options.timeMs > 0)) throw new RangeError('search SPRT timeMs must be positive');
-        }
-        if (process.argv[15] != null) {
-            if (process.argv[15] !== 'skip-forced') throw new Error('search SPRT argument 15 must be skip-forced');
-            options.skipForcedSearch = true;
-        }
+    }
+    // Keep the existing positional time control for search campaigns.
+    const tail = process.argv.slice(kind === 'search' ? (resume ? 14 : 13) : (resume ? 13 : 12));
+    if (kind === 'search' && tail.length && !tail[0].startsWith('--')) {
+        options.timeMs = Number(tail.shift());
+        if (!(options.timeMs > 0) || !Number.isFinite(options.timeMs))
+            throw new RangeError('search SPRT timeMs must be finite and positive');
+    }
+    for (let i = 0; i < tail.length; i++) {
+        const flag = tail[i];
+        if (flag === 'skip-forced' || flag === '--skip-forced') options.skipForcedSearch = true;
+        else if (flag === '--unique-openings') options.openingSplit.uniquePositions = true;
+        else if (flag === '--time-ms') {
+            options.timeMs = Number(tail[++i]);
+            if (!(options.timeMs > 0) || !Number.isFinite(options.timeMs))
+                throw new RangeError('--time-ms must be finite and positive');
+        } else throw new Error('Unknown SPRT option: ' + flag);
     }
     if (resume && fs.existsSync(options.output))
         options.resumeReport = JSON.parse(fs.readFileSync(options.output, 'utf8'));

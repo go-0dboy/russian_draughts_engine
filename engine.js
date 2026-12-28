@@ -61,6 +61,39 @@ function configuredTablebase(options) {
     return { tablebase: loadCachedTablebase(resolved, options.tablebaseOptions), file: resolved };
 }
 
+// Local adjudication only. Recover clocks from the game stack without
+// adding state to the search hot path or changing archived match rules.
+function localDraw(position) {
+    const [wm, wk, bm, bk] = position.b;
+    if (!wk || !bk) return null;
+    const [white, black] = position.pieceCount;
+    const total = white + black;
+    if (total > 7) return null;
+    const diagonal = 0x11224488;
+    const lone = white === 1 ? wk : black === 1 ? bk : 0;
+    const other = white === 1 ? bm | bk : wm | wk;
+    const diagonalEnding = total === 4 && (lone & diagonal) && !(other & diagonal);
+    let shortEnding = lone && (total <= 3 || diagonalEnding);
+    const limit = total <= 5 ? 60 : 120;
+    let unchanged = 0;
+    for (let i = position.historyPly() - 1; i >= 0; i--) {
+        if (position._histCapturedCount[i] || position._histPromo[i]) break;
+        unchanged++;
+        if (shortEnding && diagonalEnding) {
+            // Reconstruct the condition before this move. The lone king
+            // must stay on the diagonal and all opponents must stay off it.
+            const mover = position.sideToMove ^ (unchanged & 1);
+            const isLone = (mover === WHITE ? white : black) === 1;
+            const fromDiagonal = Boolean((1 << position._histFrom[i]) & diagonal);
+            if (isLone !== fromDiagonal) shortEnding = false;
+        }
+        if (shortEnding && unchanged === 10) return '5 moves in a reduced king ending';
+        if (total >= 4 && unchanged === limit) return limit === 60
+            ? '30 moves without capture or promotion' : '60 moves without capture or promotion';
+    }
+    return null;
+}
+
 class Engine {
     constructor(options = {}) {
         this.hashMb = options.hashMb || 32;
@@ -204,7 +237,8 @@ class Engine {
         return moves;
     }
 
-    status() {
+    status(profile = 'classic') {
+        if (profile !== 'classic' && profile !== 'local') throw new RangeError('Unknown draw profile');
         generateAllMoves(this.position, this.position.sideToMove, this.moveList);
         if (this.moveList.count === 0) {
             return { over: true, result: this.position.sideToMove === WHITE ? '0-1' : '1-0', reason: 'no legal moves' };
@@ -212,6 +246,10 @@ class Engine {
         if (this.position.repetitionCount() >= 3) return { over: true, result: '1/2-1/2', reason: 'threefold repetition' };
         if (this.position.reversiblePly >= 30)
             return { over: true, result: '1/2-1/2', reason: '15 moves by kings without capture or man move' };
+        if (profile === 'local') {
+            const reason = localDraw(this.position);
+            if (reason) return { over: true, result: '1/2-1/2', reason };
+        }
         return { over: false, result: '*', reason: '' };
     }
 

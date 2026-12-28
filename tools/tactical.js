@@ -6,8 +6,10 @@ const { Engine } = require('../engine.js');
 const { Searcher } = require('../search.js');
 const { createClassicalEvaluator } = require('../evaluator-loader.js');
 const { RULES_REVISION } = require('../tablebase.js');
+const { sha256 } = require('./sprt-match.js');
 
 function run(filename, evalFile = null, searchOptions = {}) {
+    const evalSha256 = evalFile ? sha256(evalFile) : null;
     const suite = JSON.parse(fs.readFileSync(filename, 'utf8'));
     const params = evalFile ? JSON.parse(fs.readFileSync(evalFile, 'utf8')) : null;
     const isNnue = params && String(params.format).startsWith('js-russian-draughts-nnue-');
@@ -35,6 +37,7 @@ function run(filename, evalFile = null, searchOptions = {}) {
     }
     return { format: 'js-russian-draughts-tactical-report-v1', rulesRevision: RULES_REVISION,
         evalFile: evalFile ? path.basename(evalFile) : null,
+        evalSha256,
         passed, total: suite.cases.length, ok: passed === suite.cases.length, results };
 }
 

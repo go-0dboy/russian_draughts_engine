@@ -1,0 +1,302 @@
+{
+  "profileHash": "6cbe86321b9ee9226b22fcf185b64590629797a99594a17f6c18457913bc4aae",
+  "hot": [
+    [
+      "_negamax search.js",
+      1627
+    ],
+    [
+      "_genKingCaptures movegen.js",
+      575
+    ],
+    [
+      "generateAllMoves movegen.js",
+      551
+    ],
+    [
+      "_order search.js",
+      500
+    ],
+    [
+      "_store tt.js",
+      373
+    ],
+    [
+      "doMove64 position.js",
+      258
+    ],
+    [
+      "kingHasCapture movegen.js",
+      107
+    ],
+    [
+      "_orderLegacy search.js",
+      57
+    ],
+    [
+      "_staticEval search.js",
+      41
+    ],
+    [
+      "isRepetition position.js",
+      39
+    ],
+    [
+      "_rewardQuiet search.js",
+      35
+    ],
+    [
+      "probe tt.js",
+      25
+    ],
+    [
+      "clear tt.js",
+      13
+    ],
+    [
+      "_findDirMagic movegen.js",
+      10
+    ],
+    [
+      "evaluate evaluate.js",
+      10
+    ]
+  ],
+  "before": {
+    "input": {
+      "fen": "W:WKc3,Kg3:BKa7,Ke7",
+      "depth": 12,
+      "hashMb": 32,
+      "node": "v24.21.0",
+      "cpu": "Intel(R) Core(TM) i5-5257U CPU @ 2.70GHz",
+      "arch": "x64",
+      "platform": "darwin",
+      "hashes": {
+        "bitboard.js": "a1ee6d8be84823fbc2fe5a43029eacac33db20609f5d17db7158003f64cd8397",
+        "book.js": "c47fe83513bb593dbb9fa9e46af5494eb25ed171c8bc9caf819efa2f50c122fa",
+        "engine.js": "b5878ef5e00acc30d88d75ded7211b6d8ab14de27d4838aef16512fc1a21e9ec",
+        "evaluate-blockade.js": "62af27f8e0a77baaf69eb7f1ce547c20eeac9b167db480b1f4bc03b883fb813c",
+        "evaluate-passage.js": "aeaec88db9743f4bbec1877a70b07d7512b6b5c8cfd9e64ecd1abdd2730dee93",
+        "evaluate-pattern.js": "77a19ccc46cd0265031a272126975ef17af0ade214d0d0ab2fcda98ca5272740",
+        "evaluate-psqt.js": "6ec3db80e352e905df41f8be7c822c7b7316bbe006b5e3e91b9f69c4bfebe782",
+        "evaluate-strategic.js": "5dabbd97f14a754adf10f390fbc4bb30b69306badd8e802f59edab7df7118bd2",
+        "evaluate-v2.js": "ca25e7fa8ee1df3bfb609074f3a7ba6aa1ffdbe55aebcac2ba0d0851aa01c9ee",
+        "evaluate.js": "f820fbc62891da0aabe9d97d43b757b7d5def54b0e06845810a232718158cffd",
+        "evaluator-loader.js": "0842827ff3a73f6cc304a0baed2fd3efd6984244e77ed860d7351c6899ce8810",
+        "hub-protocol.js": "bfc8810ece0d4259c72574744bdc44a1dd17f80bf86d99340232d2dc63385614",
+        "index.js": "38f9f7adafb146c4d07ab1cb4aabe9b9943977e3eee9c6a511722d90704bbcec",
+        "lidraughts-worker.js": "ea927f8dbab2540daf4321139f182f93dfb6558a3e463bffd10ef729f248d482",
+        "lidraughts.js": "009b61d2712ec5310c582fd0e3c95e2af24c66ff2614c35023c160edb36544fc",
+        "main.js": "dc8d357c0bdcfec7a9718f90583e08a9f6f4090fca547439c72f315e448a69ce",
+        "movegen.js": "f95fd54722426c60fd197b07c05b3896cc835c5574cb05b4f6c4e2c56f3a96f0",
+        "nnue.js": "03a1bddf1341c69a1e135cd32f4d87075183305117ed1171217b6ccf17e491f2",
+        "notation.js": "eec1d8a44f9fa83042c4017b0c6644bb6e9729fa8dc1744048fbdddd2d8e8608",
+        "parallel-state.js": "afefba6a44ad74e2be3d1bae6ddb79cc7201d8326d4e8129b703f188e9335bfe",
+        "parallel-worker.js": "54e6359cae2e3ab3e802a678a153eddaf2cd98b02af3f32d44a6e94f4505289b",
+        "parallel.js": "06720a2030fc796651e2645d796ae59de22f3232b0ca518a0ffdb0fe68f6f187",
+        "pdn.js": "499c3ec462536dc52da4712563ce4e7d2ab713531e21dfd7e87564914c88758b",
+        "play-cli.js": "414787968e3d71e3fa74025ff5f22a52e60318f676ae5660d0eef73b6520fd46",
+        "policy.js": "85769a5b4e0c188d69560ea976ea93208ec441b836e59b61776e69971256adb1",
+        "position.js": "db1b22b1b1fe8b84dd535254d2ccd7fcd5f8681f4063f11dfefcf5d506265fd4",
+        "protocol.js": "e4cd04d9716628e96126e45a888a588cdc22ab311203fec6b382b7c79d98b9ce",
+        "release-gates.js": "0ae6be57f08b4a367c8fde8985a744d0a795a09449db3cc5d077354b5c97aff1",
+        "search-params.js": "f09b90c4a02135773c1acf924300739bfa0ce1f877528fabfa2d3c0134031f91",
+        "search.js": "59b7e031401eecbdfff7bdbb930f3f4a67478af022e9463cca6297cbf8313832",
+        "sprt.js": "c26084e974bed64789d045a76c1f92cb9ea90f11201652e3230adc7df889e88e",
+        "tablebase-set.js": "559fd15b084d7729ed05fb07c77af9cb30bc13441068077e63e9cf7eb2f2c246",
+        "tablebase.js": "0b9dbd2138280e75615988adc16b14cea6f422e2e5980181aea6104d16ae8e4f",
+        "tt.js": "bfab1a6a8553911a9f677df1f4b86d2669adb718edc7f42dcc0a693ec4b93da8",
+        "types.js": "ad91cfc26f42b681099cf2955986b99048bfd3386553a5a5c6e6b194efd4f28e",
+        "tools/js-cost.js": "c92c32daa3569f6f774fe154f5c020b6b5c66a3c002db8c473f8ceea77a0c23e",
+        "config/search-config.json": "fcceb798f540bc595a63b0e1617d5458b525d8794fcdf3fa3dee8a88dee3d9e7",
+        "config/eval-params.json": "ceee348a3f16c5f9b56f27b054604f07cd22c5dac2efdb34558aef91c29a4a71"
+      }
+    },
+    "signature": {
+      "move": "c3-e5",
+      "pv": [
+        {
+          "lo": 469,
+          "hi": 0
+        },
+        {
+          "lo": 614,
+          "hi": 0
+        },
+        {
+          "lo": 599,
+          "hi": 0
+        },
+        {
+          "lo": 4,
+          "hi": 0
+        },
+        {
+          "lo": 882,
+          "hi": 0
+        },
+        {
+          "lo": 1600,
+          "hi": 16384
+        },
+        {
+          "lo": 1051,
+          "hi": 262144
+        },
+        {
+          "lo": 51,
+          "hi": 0
+        },
+        {
+          "lo": 288,
+          "hi": 0
+        },
+        {
+          "lo": 481,
+          "hi": 0
+        },
+        {
+          "lo": 745,
+          "hi": 0
+        },
+        {
+          "lo": 367,
+          "hi": 0
+        }
+      ],
+      "depth": 12,
+      "score": 0,
+      "nodes": 1837168,
+      "qnodes": 290291
+    },
+    "times": [
+      4255.485545,
+      2437.141320999999,
+      2654.739643000001,
+      2322.72862,
+      2615.956320000001
+    ],
+    "median": 2615.956320000001
+  },
+  "after": {
+    "input": {
+      "fen": "W:WKc3,Kg3:BKa7,Ke7",
+      "depth": 12,
+      "hashMb": 32,
+      "node": "v24.21.0",
+      "cpu": "Intel(R) Core(TM) i5-5257U CPU @ 2.70GHz",
+      "arch": "x64",
+      "platform": "darwin",
+      "hashes": {
+        "bitboard.js": "a1ee6d8be84823fbc2fe5a43029eacac33db20609f5d17db7158003f64cd8397",
+        "book.js": "c47fe83513bb593dbb9fa9e46af5494eb25ed171c8bc9caf819efa2f50c122fa",
+        "engine.js": "b5878ef5e00acc30d88d75ded7211b6d8ab14de27d4838aef16512fc1a21e9ec",
+        "evaluate-blockade.js": "62af27f8e0a77baaf69eb7f1ce547c20eeac9b167db480b1f4bc03b883fb813c",
+        "evaluate-passage.js": "aeaec88db9743f4bbec1877a70b07d7512b6b5c8cfd9e64ecd1abdd2730dee93",
+        "evaluate-pattern.js": "77a19ccc46cd0265031a272126975ef17af0ade214d0d0ab2fcda98ca5272740",
+        "evaluate-psqt.js": "6ec3db80e352e905df41f8be7c822c7b7316bbe006b5e3e91b9f69c4bfebe782",
+        "evaluate-strategic.js": "5dabbd97f14a754adf10f390fbc4bb30b69306badd8e802f59edab7df7118bd2",
+        "evaluate-v2.js": "ca25e7fa8ee1df3bfb609074f3a7ba6aa1ffdbe55aebcac2ba0d0851aa01c9ee",
+        "evaluate.js": "f820fbc62891da0aabe9d97d43b757b7d5def54b0e06845810a232718158cffd",
+        "evaluator-loader.js": "0842827ff3a73f6cc304a0baed2fd3efd6984244e77ed860d7351c6899ce8810",
+        "hub-protocol.js": "bfc8810ece0d4259c72574744bdc44a1dd17f80bf86d99340232d2dc63385614",
+        "index.js": "38f9f7adafb146c4d07ab1cb4aabe9b9943977e3eee9c6a511722d90704bbcec",
+        "lidraughts-worker.js": "ea927f8dbab2540daf4321139f182f93dfb6558a3e463bffd10ef729f248d482",
+        "lidraughts.js": "009b61d2712ec5310c582fd0e3c95e2af24c66ff2614c35023c160edb36544fc",
+        "main.js": "dc8d357c0bdcfec7a9718f90583e08a9f6f4090fca547439c72f315e448a69ce",
+        "movegen.js": "f95fd54722426c60fd197b07c05b3896cc835c5574cb05b4f6c4e2c56f3a96f0",
+        "nnue.js": "03a1bddf1341c69a1e135cd32f4d87075183305117ed1171217b6ccf17e491f2",
+        "notation.js": "eec1d8a44f9fa83042c4017b0c6644bb6e9729fa8dc1744048fbdddd2d8e8608",
+        "parallel-state.js": "afefba6a44ad74e2be3d1bae6ddb79cc7201d8326d4e8129b703f188e9335bfe",
+        "parallel-worker.js": "54e6359cae2e3ab3e802a678a153eddaf2cd98b02af3f32d44a6e94f4505289b",
+        "parallel.js": "06720a2030fc796651e2645d796ae59de22f3232b0ca518a0ffdb0fe68f6f187",
+        "pdn.js": "499c3ec462536dc52da4712563ce4e7d2ab713531e21dfd7e87564914c88758b",
+        "play-cli.js": "414787968e3d71e3fa74025ff5f22a52e60318f676ae5660d0eef73b6520fd46",
+        "policy.js": "85769a5b4e0c188d69560ea976ea93208ec441b836e59b61776e69971256adb1",
+        "position.js": "db1b22b1b1fe8b84dd535254d2ccd7fcd5f8681f4063f11dfefcf5d506265fd4",
+        "protocol.js": "e4cd04d9716628e96126e45a888a588cdc22ab311203fec6b382b7c79d98b9ce",
+        "release-gates.js": "0ae6be57f08b4a367c8fde8985a744d0a795a09449db3cc5d077354b5c97aff1",
+        "search-params.js": "f09b90c4a02135773c1acf924300739bfa0ce1f877528fabfa2d3c0134031f91",
+        "search.js": "91b17b7cbc6e569d52d8a97e3b09c96f461816cde7cb9657d41824f4a8d57b7a",
+        "sprt.js": "c26084e974bed64789d045a76c1f92cb9ea90f11201652e3230adc7df889e88e",
+        "tablebase-set.js": "559fd15b084d7729ed05fb07c77af9cb30bc13441068077e63e9cf7eb2f2c246",
+        "tablebase.js": "0b9dbd2138280e75615988adc16b14cea6f422e2e5980181aea6104d16ae8e4f",
+        "tt.js": "bfab1a6a8553911a9f677df1f4b86d2669adb718edc7f42dcc0a693ec4b93da8",
+        "types.js": "ad91cfc26f42b681099cf2955986b99048bfd3386553a5a5c6e6b194efd4f28e",
+        "tools/js-cost.js": "c92c32daa3569f6f774fe154f5c020b6b5c66a3c002db8c473f8ceea77a0c23e",
+        "config/search-config.json": "fcceb798f540bc595a63b0e1617d5458b525d8794fcdf3fa3dee8a88dee3d9e7",
+        "config/eval-params.json": "ceee348a3f16c5f9b56f27b054604f07cd22c5dac2efdb34558aef91c29a4a71"
+      }
+    },
+    "signature": {
+      "move": "c3-e5",
+      "pv": [
+        {
+          "lo": 469,
+          "hi": 0
+        },
+        {
+          "lo": 614,
+          "hi": 0
+        },
+        {
+          "lo": 599,
+          "hi": 0
+        },
+        {
+          "lo": 4,
+          "hi": 0
+        },
+        {
+          "lo": 882,
+          "hi": 0
+        },
+        {
+          "lo": 1600,
+          "hi": 16384
+        },
+        {
+          "lo": 1051,
+          "hi": 262144
+        },
+        {
+          "lo": 51,
+          "hi": 0
+        },
+        {
+          "lo": 288,
+          "hi": 0
+        },
+        {
+          "lo": 481,
+          "hi": 0
+        },
+        {
+          "lo": 745,
+          "hi": 0
+        },
+        {
+          "lo": 367,
+          "hi": 0
+        }
+      ],
+      "depth": 12,
+      "score": 0,
+      "nodes": 1837168,
+      "qnodes": 290291
+    },
+    "times": [
+      2544.6093649999993,
+      2346.042444999999,
+      2243.9825569999994,
+      2531.4612560000005,
+      2515.845805000001
+    ],
+    "median": 2515.845805000001,
+    "changed": [
+      "search.js"
+    ],
+    "speedup": 1.0397919915445692
+  },
+  "restored": "59b7e031401eecbdfff7bdbb930f3f4a67478af022e9463cca6297cbf8313832"
+}

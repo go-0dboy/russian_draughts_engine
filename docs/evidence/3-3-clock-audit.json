@@ -1,0 +1,59 @@
+{
+  "node": "v24.21.0",
+  "firstMoveMs": 7600,
+  "files": {
+    "engine.js": {
+      "sha256": "b5878ef5e00acc30d88d75ded7211b6d8ab14de27d4838aef16512fc1a21e9ec",
+      "clockLines": [
+        353,
+        354,
+        355
+      ]
+    },
+    "protocol.js": {
+      "sha256": "e4cd04d9716628e96126e45a888a588cdc22ab311203fec6b382b7c79d98b9ce",
+      "clockLines": [
+        68,
+        112
+      ]
+    },
+    "lidraughts.js": {
+      "sha256": "009b61d2712ec5310c582fd0e3c95e2af24c66ff2614c35023c160edb36544fc",
+      "clockLines": [
+        373
+      ]
+    },
+    "tools/search-time-campaign.js": {
+      "sha256": "80d895174d7e0e0af37092174570cf7083340c061fa8f38b5a2d01076062d24c",
+      "clockLines": []
+    },
+    "tools/depth-match.js": {
+      "sha256": "55ea621fe3913a3fc60d6a47f6d4dd32bcb866d113a78b9755f8e80483d8e389",
+      "clockLines": []
+    },
+    "tools/eval-match.js": {
+      "sha256": "98320fbc4e41e3c3116f7446bdee916eb157e12a56a13cc8ec677dd426de3934",
+      "clockLines": []
+    },
+    "tools/parallel-match.js": {
+      "sha256": "860f65cda991d29c22af6a159a9ec22c90533eb9521c4204a05bc6ec7c5ed518",
+      "clockLines": []
+    },
+    "tools/parallel-sprt-match.js": {
+      "sha256": "b1aec1f09478dd9b967e36cf6b1044300b9f1ca280cc3e36e9f7a76744272cf8",
+      "clockLines": []
+    },
+    "tools/search-options-match.js": {
+      "sha256": "2b0212a09d2056b740f68456dcc5f3dc0b8ceafd0ea05baef6b709c4d399cc06",
+      "clockLines": []
+    },
+    "tools/search-profile-match.js": {
+      "sha256": "9ef647243217d1ce2e94c3edd5e2fb4e27b9cc04a2ae0873c60ea29d47755bdd",
+      "clockLines": []
+    },
+    "tools/sprt-match.js": {
+      "sha256": "1394e8b7935c5bf07a0d3f6ff761b601e6f917b4ff6c3df4cbeffa5894977bc1",
+      "clockLines": []
+    }
+  }
+}

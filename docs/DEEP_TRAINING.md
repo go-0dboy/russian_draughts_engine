@@ -247,6 +247,10 @@ tactical 100%, приемлемая скорость и `accepted-h1`. Толь�
 
 ## 7. Уже рассчитанный classical-кандидат
 
+Для нового допуска отчёт validation и tactical должен содержать SHA-256 модели.
+Проверки, сохранённые до появления этих полей, нужно воспроизвести исходными
+валидаторами. Исходный матчевый отчёт должен отдельно совпадать по SHA-256.
+
 `models/eval-strategic-deep-v1.json` уже имеет обученные некруглые веса и на
 независимом validation улучшает MSE на 7.59%, MAE на 4.04% и policy agreement
 на 6.69 процентного пункта относительно PSQT. Это ещё не игровая победа.
@@ -254,13 +258,16 @@ tactical 100%, приемлемая скорость и `accepted-h1`. Толь�
 Полная проверка против текущего боевого `eval-strategic-domain-v1`:
 
 ```bash
+npm run strategic:validate:deep
 npm run tactical:strategic:deep
-npm run strength:sprt:strategic:deep
+npm run strength:sprt:strategic:deep:time
 npm run release:gates:strategic:deep
 ```
 
-Если SPRT закончен со статусом `accepted-h1`, последний gate покажет
-`eval.enabled: true`. Только тогда явно активируйте его и пересоберите релиз:
+Матч использует уникальные стартовые позиции и одинаковый контроль 250 мс.
+Запускайте его после завершения других матчей на время на этой машине.
+Если итоговый gate показывает `eval.enabled: true`, модель можно
+активировать и собрать релиз:
 
 ```bash
 npm run release:promote:strategic:deep

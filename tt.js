@@ -79,7 +79,13 @@ class TranspositionTable {
         for (let i = 0; i < acquired; i++) Atomics.store(this.locks, i, 0);
     }
 
-    newSearch() {
+    newSearch(generation) {
+        if (generation !== undefined) {
+            if (!this.shared || !Number.isInteger(generation) || generation < 1 || generation > 255)
+                throw new RangeError('Shared TT generation must be an integer in [1, 255]');
+            this.generation = generation;
+            return;
+        }
         if (this.shared) {
             this.generation = (Atomics.add(this._sharedGeneration, 0, 1) + 1) & 0xFF || 1;
         } else this.generation = (this.generation + 1) & 0xFF || 1;

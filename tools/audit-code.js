@@ -9,6 +9,8 @@ const IGNORED_DIRECTORIES = new Set(['.git', 'dist', 'node_modules']);
 function javascriptFiles(directory = ROOT, result = []) {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
         if (entry.isDirectory()) {
+            // Archived source snapshots are not executable project modules.
+            if (directory === ROOT && entry.name === 'reports') continue;
             if (!IGNORED_DIRECTORIES.has(entry.name)) javascriptFiles(path.join(directory, entry.name), result);
         } else if (entry.isFile() && entry.name.endsWith('.js')) result.push(path.join(directory, entry.name));
     }
@@ -65,6 +67,12 @@ function audit() {
         }
         for (const match of source.matchAll(/require\((['"])(\.\.?\/[^'"]+)\1\)/g)) {
             if (!resolveRelative(filename, match[2])) warnings.push(`${relative}: missing module ${match[2]}`);
+        }
+    }
+    const scripts = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).scripts;
+    for (const [name, command] of Object.entries(scripts)) {
+        for (const [, file] of command.matchAll(/\bnode\s+([\w./-]+\.js)\b/g)) {
+            if (!fs.existsSync(path.resolve(ROOT, file))) warnings.push(name + ': missing script ' + file);
         }
     }
     return { files: files.length, warnings };

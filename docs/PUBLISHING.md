@@ -14,28 +14,55 @@ Git содержит исходники, инструменты, тесты, д�
 Исходный корпус PDN автоматически не публикуется; лицензия проекта не заменяет
 условия использования сторонних корпусов.
 
+## Установка баз
+
+В новом клоне до `npm test` и сборки установите обе базы из готового
+архива. Укажите путь к распакованной папке движка в RELEASE_DIR.
+
+```sh
+cp "$RELEASE_DIR/assets/tablebases/00-endgames-3.jstb" tablebases/endgames-3.jstb
+cp "$RELEASE_DIR/assets/tablebases/01-endgames-4.jstb2" tablebases/endgames-large/endgames-4.jstb2
+```
+
+Сохраните исходный манифест из Git. Альтернативный способ описан
+в [инструкции по расчёту](TABLEBASE.md). Для воспроизведения экспериментов
+нужны их собственные входные файлы из data/ и reports/.
+
 ## Проверка и сборка
 
 ```sh
 npm test
 npm run audit:code
-npm run build:release -- --output dist/publish-v0.4.1
-node dist/publish-v0.4.1/verify-release.js
+npm run release:archive
 ```
+
+Версия v0.4.2 от 28 декабря 2026 подготовлена локально. Перед следующим
+выпуском обновите version в корневом package.json, CHANGELOG.md и текущую
+версию в README.md и этом документе. Повторная сборка той же версии
+не увеличивает номер. Для обычной разработки используйте `npm run build:release`
+с выходом в `dist/russian-draughts-engine`.
+
+Команда `npm run release:archive` берёт номер из package.json, пересобирает
+`dist/russian-draughts-engine/` и упаковывает эту же папку в архив
+`dist/russian-draughts-engine-v0.4.2.tar.gz` с помощью tar.
+Проверка сверяет версии пакета, манифеста, README и ответа Hub.
+Архив не публикуется автоматически. Для новой поставки с изменённым
+содержимым после публикации назначайте следующий номер.
 
 Сборка включает допущенные книгу, оценку и рассчитанные базы 1–4 фигур,
 проверяет их SHA-256 и выполняет smoke. Threads остаётся закрытым в протоколе.
-Содержимое `dist/publish-v0.4.1` — отдельный runtime-релиз, не рабочая копия
+Содержимое `dist/russian-draughts-engine/` — отдельный runtime-релиз, не рабочая копия
 для обучения и матчевых кампаний. Не запускайте npm publish из корня проекта.
 
 ## Тесты потоков после публикации
 
-В текущей рабочей папке ничего переносить не требуется. Команды и сохранённые
-400 партий каждого режима продолжают работать:
+Исторические кампании содержат по 1000 партий на режим. Для их продолжения
+нужны исходники и ресурсы, зафиксированные в `campaign.json`. Новая версия
+подбирает уникальные позиции. Для нового запуска используйте отдельные каталоги:
 
 ```sh
-npm run parallel:match -- --mode root --threads 2 --time-ms 250 --games 1000 --output-dir reports/parallel-matches/root-t2-250
-npm run parallel:match -- --mode lazy --threads 2 --time-ms 250 --games 1000 --output-dir reports/parallel-matches/lazy-t2-250
+npm run parallel:match -- --mode root --threads 2 --time-ms 250 --games 1000 --output-dir reports/parallel-matches/root-unique-t2-250
+npm run parallel:match -- --mode lazy --threads 2 --time-ms 250 --games 1000 --output-dir reports/parallel-matches/lazy-unique-t2-250
 ```
 
 Запускайте последовательно. Git init/commit и упаковка релиза не меняют

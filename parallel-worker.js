@@ -32,7 +32,8 @@ parentPort.on('message', task => {
         } else if (task.mode === 'lazy') {
             searcher.stopSignal = new Int32Array(task.control);
             result = searcher.search(position, { depth: task.depth,
-                timeMs: task.deadline - now(), rootOffset: task.offset });
+                timeMs: task.deadline - now(), rootOffset: task.offset, ttGeneration: task.ttGeneration });
+            result.ttGeneration = searcher.tt.generation;
             result.nodes = searcher.nodes;
             result.qnodes = searcher.qnodes;
             result.tbHits = searcher.tbHits;

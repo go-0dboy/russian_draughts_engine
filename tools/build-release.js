@@ -14,7 +14,7 @@ const runtimeFiles = [
     'LICENSE',
     'index.js', 'index.d.ts', 'types.js', 'bitboard.js', 'movegen.js',
     'config/eval-params.json', 'evaluate.js', 'evaluate-v2.js', 'evaluate-psqt.js',
-    'evaluate-strategic.js', 'evaluator-loader.js',
+    'evaluate-strategic.js', 'evaluate-passage.js', 'evaluate-blockade.js', 'evaluate-pattern.js', 'evaluator-loader.js',
     'config/eval-v2-params.json', 'config/search-config.json', 'config/search-parameter-space.json',
     'search-params.js', 'position.js', 'tt.js', 'search.js',
     'notation.js', 'pdn.js', 'book.js', 'nnue.js', 'parallel.js', 'hub-protocol.js',
@@ -77,7 +77,7 @@ function copyTablebaseAsset(gate, output) {
     const relative = path.posix.join('assets', 'tablebases.json');
     fs.mkdirSync(path.join(output, 'assets'), { recursive: true });
     fs.writeFileSync(path.join(output, relative), JSON.stringify({ ...manifest, shards }, null, 2) + '\n');
-    return { ...gate, file: relative };
+    return { ...gate, file: relative, sha256: hashFile(path.join(output, relative)).sha256 };
 }
 
 function releasePackage(sourcePackage) {
@@ -139,7 +139,8 @@ function build(options) {
     fs.mkdirSync(output, { recursive: true });
 
     for (const file of runtimeFiles) copy(path.join(projectRoot, file), path.join(output, file));
-    copy(path.join(projectRoot, 'packaging', 'README.md'), path.join(output, 'README.md'));
+    const readme = fs.readFileSync(path.join(projectRoot, 'packaging', 'README.md'), 'utf8');
+    fs.writeFileSync(path.join(output, 'README.md'), readme.replace(/^# .+/, title => title + ' v' + require('../package.json').version));
     copy(path.join(projectRoot, 'packaging', 'INTEGRATION.md'), path.join(output, 'INTEGRATION.md'));
     copy(path.join(projectRoot, 'docs', 'TABLEBASE.md'), path.join(output, 'TABLEBASE.md'));
     copy(path.join(projectRoot, 'docs', 'LIDRAUGHTS.md'), path.join(output, 'LIDRAUGHTS.md'));

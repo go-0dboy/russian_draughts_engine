@@ -1,4 +1,6 @@
 export interface SearchTuningOptions {
+    /** Policy only. The time limit always applies independently. */
+    profile?: 'auto' | 'fixed' | 'timed';
     tablebase?: EndgameTablebase | TablebaseSet | null;
     adaptiveTimeManagement?: boolean;
     threatQuiescence?: boolean;
@@ -34,16 +36,18 @@ export interface SearchOptions {
     mode?: 'lazy' | 'root';
     shared?: boolean;
     batchSize?: number;
+    /** Experimental: one TT generation per Lazy SMP search; shared TT required. */
+    lazySharedGeneration?: boolean;
     useBook?: boolean;
     searchForced?: boolean;
     bookRandomness?: number;
-    onInfo?: (info: SearchResult) => void;
+    onInfo?: (info: SearchInfo) => void;
 }
 
-export interface SearchResult {
+export interface SearchInfo {
     moveLo: number;
     moveHi: number;
-    bestMove: string;
+    bestMove?: string;
     score: number;
     depth: number;
     nodes: number;
@@ -52,10 +56,22 @@ export interface SearchResult {
     nps: number;
     hashfull?: number;
     tbHits?: number;
-    pvText: string[];
+    pv?: { lo: number; hi: number }[];
+    pvText?: string[];
     book?: boolean;
+    forced?: boolean;
+    ttHits?: number;
     threads?: number;
+    workers?: number;
+    sharedTT?: boolean;
+    lazySharedGeneration?: boolean;
+    mainThreadMs?: number;
     mode?: 'lazy-smp' | 'root-work-stealing';
+}
+
+export interface SearchResult extends SearchInfo {
+    bestMove: string;
+    pvText: string[];
 }
 
 export interface EngineStatus {
@@ -99,7 +115,7 @@ export class Engine {
     setPosition(value: string, moves?: string[]): Position;
     makeMove(move: string): boolean;
     legalMoves(): string[];
-    status(): EngineStatus;
+    status(profile?: 'classic' | 'local'): EngineStatus;
     evaluate(): number;
     fen(): string;
     search(options?: SearchOptions): SearchResult;
@@ -114,7 +130,7 @@ export class Searcher {
     constructor(hashMb?: number, evaluator?: (position: Position) => number, options?: SearchTuningOptions);
     clear(): void;
     requestStop(): void;
-    search(position: Position, options?: SearchOptions): SearchResult;
+    search(position: Position, options?: SearchOptions): SearchInfo;
 }
 
 export class ParallelSearcher {
@@ -122,13 +138,13 @@ export class ParallelSearcher {
         tablebaseOptions?: TablebaseLoadOptions; searchOptions?: SearchTuningOptions });
     readonly ready: Promise<unknown>;
     clear(): Promise<void>;
-    search(position: Position, options?: SearchOptions): Promise<SearchResult>;
-    searchLazy(position: Position, options?: SearchOptions): Promise<SearchResult>;
+    search(position: Position, options?: SearchOptions): Promise<SearchInfo>;
+    searchLazy(position: Position, options?: SearchOptions): Promise<SearchInfo>;
     requestStop(): void;
     close(): Promise<void>;
 }
 
-export function parallelSearch(position: Position, options?: SearchOptions): Promise<SearchResult>;
+export function parallelSearch(position: Position, options?: SearchOptions): Promise<SearchInfo>;
 export function createEngine(options?: EngineOptions): Engine;
 export const SEARCH_CONFIG: Readonly<SearchTuningOptions & { format: string; version: number }>;
 

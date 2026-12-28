@@ -53,16 +53,20 @@ async function collectOpenings(filename, count, openingPly, seed = 0, split = nu
             const validation = gameIndex % split.validationModulo === split.validationFold;
             if (split.mode === 'validation' ? !validation : validation) continue;
             const candidate = { game, gameIndex, priority: openingPriority(gameIndex, seed) };
-            retainOpening(candidates, candidate, reserve);
+            if (split.uniquePositions) candidates.push(candidate);
+            else retainOpening(candidates, candidate, reserve);
         }
         candidates.sort((a, b) => a.priority - b.priority || a.gameIndex - b.gameIndex);
+        const seen = new Set(split.excludedFens);
         for (const candidate of candidates) {
             let fen = null;
             const replay = replayGame(candidate.game, pos => {
                 if (pos.historyPly() === openingPly) fen = formatPosition(pos);
             });
-            if (replay.ok && fen) openings.push({ fen, sourceGame: candidate.gameIndex + 1,
-                event: candidate.game.headers.Event || '' });
+            if (replay.ok && fen && (!split.uniquePositions || !seen.has(fen))) {
+                if (split.uniquePositions) seen.add(fen);
+                openings.push({ fen, sourceGame: candidate.gameIndex + 1, event: candidate.game.headers.Event || '' });
+            }
             if (openings.length >= count) break;
         }
         if (openings.length < count) throw new Error(`Only ${openings.length}/${count} openings collected`);
@@ -91,12 +95,13 @@ function playGame(opening, whitePlayer, blackPlayer, options, totals) {
     const position = parsePosition(opening.fen), list = new MoveList();
     whitePlayer.searcher.clear(); blackPlayer.searcher.clear();
     const moves = [];
-    for (let ply = 0; ply < options.maxPly; ply++) {
-        if (position.repetitionCount() >= 3 || position.reversiblePly >= 30)
-            return { result: 0.5, reason: 'rule-draw', plies: ply, moves };
+    for (let ply = 0; ply <= options.maxPly; ply++) {
         generateAllMoves(position, position.sideToMove, list);
         if (!list.count) return { result: position.sideToMove === WHITE ? 0 : 1,
             reason: 'no-legal-moves', plies: ply, moves };
+        if (position.repetitionCount() >= 3 || position.reversiblePly >= 30)
+            return { result: 0.5, reason: 'rule-draw', plies: ply, moves };
+        if (ply === options.maxPly) break;
         const player = position.sideToMove === WHITE ? whitePlayer : blackPlayer;
         const started = performance.now();
         const found = player.searcher.search(position, { depth: player.depth, timeMs: options.timeMs ?? Infinity });

@@ -1,0 +1,27 @@
+{
+  "format": "pattern-corpus-v1",
+  "games": 109617,
+  "valid": 13274,
+  "eligibleFens": 20701,
+  "inputs": {
+    "data/pdn/russian2012.pdn": "d31b151de5cb1489bb313914afb4a1ccded98576548378667e2fc3fe2009c10c",
+    "data/nnue/dataset-v2.pdn-train.jsonl": "d9cf82b6e481ed9ab08e31ef7644b816baa2d3a53d5a7ebb899bf8cf20c018a2",
+    "test/control-v1.json": "54439bf3307c124152ddc30c14a8767f5e068e9d7c26144e0a320c5be3d08bf7",
+    "test/quiet-combinations.json": "43e2ed578eed7a3926bb6b1f6edba55eb10a3fe250e272d9f7f0823371a9b977",
+    "tools/pattern-corpus.js": "cdbdbbe10ba3852bc40678ce127eb7bc6f992706642f99004acb36c380d2a985"
+  },
+  "train": {
+    "file": "data/training/pattern-v1/train.jsonl",
+    "sha256": "9b9d365534b50ee4454061c6c45dc75c9fd7a952cc942b338464e38f94df7f57",
+    "positions": 13838,
+    "games": 7213,
+    "families": 1484
+  },
+  "validation": {
+    "file": "data/training/pattern-v1/validation.jsonl",
+    "sha256": "c785fa3d14df06a2e5d9b0008e7e3c46d732888cba9e51fafb955a024d6b9d70",
+    "positions": 4422,
+    "games": 2319,
+    "families": 391
+  }
+}

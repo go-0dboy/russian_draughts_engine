@@ -1,0 +1,838 @@
+{
+  "format": "promotion-captures-v1",
+  "pdnSha256": "d31b151de5cb1489bb313914afb4a1ccded98576548378667e2fc3fe2009c10c",
+  "manifestSha256": "b421f546b902e6ab34405ae5e3d8ef83e02f8d172e0f8d92ce750e658831efda",
+  "cases": [
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 2040,
+      "ply": 57,
+      "pieces": 6,
+      "fen": "W:WKd8,d2,h2:Bh6,g5,e3",
+      "played": "d2xf4",
+      "wdl": 1,
+      "best": [
+        "d2xf4"
+      ],
+      "outcomes": {
+        "d2xf4": 1,
+        "d8xh4": 0
+      },
+      "line": [
+        "d8xh4",
+        "e3xc1[D]"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 2821,
+      "ply": 43,
+      "pieces": 6,
+      "fen": "W:Wb6,b2:Bc7,f6,h6,a5",
+      "played": "b6xh4[D](2:c7,f6)",
+      "wdl": 1,
+      "best": [
+        "b6xh4[D](2:c7,f6)"
+      ],
+      "outcomes": {
+        "b6xg5[D](2:c7,f6)": -1,
+        "b6xh4[D](2:c7,f6)": 1
+      },
+      "line": [
+        "b6xg5[D](2:c7,f6)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 9857,
+      "ply": 54,
+      "pieces": 7,
+      "fen": "B:We5,g5,b4,a3,g3,d2:Ba5",
+      "played": "a5xc3[D](5:e5,g5,b4,g3,d2)",
+      "wdl": 1,
+      "best": [
+        "a5xd4[D](5:e5,g5,b4,g3,d2)",
+        "a5xc3[D](5:e5,g5,b4,g3,d2)",
+        "a5xa1[D](5:e5,g5,b4,g3,d2)"
+      ],
+      "outcomes": {
+        "a5xd4[D](5:e5,g5,b4,g3,d2)": 1,
+        "a5xc3[D](5:e5,g5,b4,g3,d2)": 1,
+        "a5xb2[D](5:e5,g5,b4,g3,d2)": -1,
+        "a5xa1[D](5:e5,g5,b4,g3,d2)": 1
+      },
+      "line": [
+        "a5xd4[D](5:e5,g5,b4,g3,d2)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 13571,
+      "ply": 52,
+      "pieces": 5,
+      "fen": "B:Wg5,b4,d4,d2:Ba5",
+      "played": "a5xe1[D](2:b4,d2)",
+      "wdl": 0,
+      "best": [
+        "a5xe1[D](2:b4,d2)"
+      ],
+      "outcomes": {
+        "a5xe5(2:b4,d4)": -1,
+        "a5xe1[D](2:b4,d2)": 0
+      },
+      "line": [
+        "a5xe1[D](2:b4,d2)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "holdout",
+      "gameId": 14150,
+      "ply": 64,
+      "pieces": 6,
+      "fen": "B:Wf6,c5,g3:Bc7,e7,f4",
+      "played": "e7xg5",
+      "wdl": 0,
+      "best": [
+        "e7xg5"
+      ],
+      "outcomes": {
+        "e7xg5": 0,
+        "f4xh2": -1
+      },
+      "line": [
+        "f4xh2",
+        "f6xb6[D](2:c7,e7)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "holdout",
+      "gameId": 17628,
+      "ply": 57,
+      "pieces": 5,
+      "fen": "W:Wh6:Bg7,a5,c5,d4",
+      "played": "h6xa3[D](2:g7,c5)",
+      "wdl": 0,
+      "best": [
+        "h6xa3[D](2:g7,c5)"
+      ],
+      "outcomes": {
+        "h6xb4[D](2:g7,c5)": -1,
+        "h6xa3[D](2:g7,c5)": 0
+      },
+      "line": [
+        "h6xb4[D](2:g7,c5)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 19938,
+      "ply": 54,
+      "pieces": 6,
+      "fen": "B:Wd6,e3,g3,Kb2,a1:Ba3",
+      "played": "a3xc7[D](3:d6,e3,b2)",
+      "wdl": 1,
+      "best": [
+        "a3xb8[D](3:d6,e3,b2)",
+        "a3xc7[D](3:d6,e3,b2)"
+      ],
+      "outcomes": {
+        "a3xb8[D](3:d6,e3,b2)": 1,
+        "a3xc7[D](3:d6,e3,b2)": 1,
+        "a3xh2[D](3:e3,g3,b2)": 0
+      },
+      "line": [
+        "a3xb8[D](3:d6,e3,b2)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 24494,
+      "ply": 52,
+      "pieces": 7,
+      "fen": "B:Wb6,h6,b4,e3:Bc7,f6,d4",
+      "played": "c7xc3(2:b6,b4)",
+      "wdl": 0,
+      "best": [
+        "c7xc3(2:b6,b4)"
+      ],
+      "outcomes": {
+        "c7xc3(2:b6,b4)": 0,
+        "d4xf2": -1
+      },
+      "line": [
+        "d4xf2",
+        "b6xe1[D](3:c7,f6,f2)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 25066,
+      "ply": 55,
+      "pieces": 6,
+      "fen": "W:Wb4,a3:Be7,f6,c5,e5",
+      "played": "b4xf8[D](2:e7,c5)",
+      "wdl": 1,
+      "best": [
+        "b4xf8[D](2:e7,c5)"
+      ],
+      "outcomes": {
+        "b4xf8[D](2:e7,c5)": 1,
+        "b4xf4(2:c5,e5)": 0
+      },
+      "line": [
+        "b4xf8[D](2:e7,c5)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "holdout",
+      "gameId": 25588,
+      "ply": 68,
+      "pieces": 7,
+      "fen": "B:Wf4,h4,c3:Bc7,g7,e5,e3",
+      "played": "e5xg3",
+      "wdl": 0,
+      "best": [
+        "e5xg3"
+      ],
+      "outcomes": {
+        "e5xg3": 0,
+        "e3xg5": -1
+      },
+      "line": [
+        "e3xg5",
+        "h4xh8[D](2:g7,g5)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 27419,
+      "ply": 45,
+      "pieces": 7,
+      "fen": "W:Wh4:Be7,b6,h6,Kg5,b4,d4",
+      "played": "h4xf6[D](5:e7,b6,g5,b4,d4)",
+      "wdl": 1,
+      "best": [
+        "h4xh8[D](5:e7,b6,g5,b4,d4)",
+        "h4xf6[D](5:e7,b6,g5,b4,d4)",
+        "h4xe5[D](5:e7,b6,g5,b4,d4)"
+      ],
+      "outcomes": {
+        "h4xh8[D](5:e7,b6,g5,b4,d4)": 1,
+        "h4xg7[D](5:e7,b6,g5,b4,d4)": -1,
+        "h4xf6[D](5:e7,b6,g5,b4,d4)": 1,
+        "h4xe5[D](5:e7,b6,g5,b4,d4)": 1
+      },
+      "line": [
+        "h4xh8[D](5:e7,b6,g5,b4,d4)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 29967,
+      "ply": 54,
+      "pieces": 5,
+      "fen": "B:WKb4,g3,b2,f2:Ba3",
+      "played": "a3xc1[D]",
+      "wdl": 0,
+      "best": [
+        "a3xc1[D]"
+      ],
+      "outcomes": {
+        "a3xc5": -1,
+        "a3xc1[D]": 0
+      },
+      "line": [
+        "a3xc1[D]"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "holdout",
+      "gameId": 36770,
+      "ply": 47,
+      "pieces": 5,
+      "fen": "W:Wh6:Bg7,c5,Kg5,Ke1",
+      "played": "h6xa3[D](2:g7,c5)",
+      "wdl": 0,
+      "best": [
+        "h6xa3[D](2:g7,c5)"
+      ],
+      "outcomes": {
+        "h6xb4[D](2:g7,c5)": -1,
+        "h6xa3[D](2:g7,c5)": 0,
+        "h6xf4": -1
+      },
+      "line": [
+        "h6xb4[D](2:g7,c5)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 37546,
+      "ply": 47,
+      "pieces": 6,
+      "fen": "W:Wh6,d2:Bg7,d6,a5,e5",
+      "played": "h6xc5[D](2:g7,d6)",
+      "wdl": 1,
+      "best": [
+        "h6xc5[D](2:g7,d6)",
+        "h6xa3[D](2:g7,d6)"
+      ],
+      "outcomes": {
+        "h6xc5[D](2:g7,d6)": 1,
+        "h6xb4[D](2:g7,d6)": -1,
+        "h6xa3[D](2:g7,d6)": 1
+      },
+      "line": [
+        "h6xc5[D](2:g7,d6)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 37558,
+      "ply": 51,
+      "pieces": 6,
+      "fen": "W:Wh6,g1:Ba7,g7,d6,a5",
+      "played": "h6xc5[D](2:g7,d6)",
+      "wdl": 1,
+      "best": [
+        "h6xc5[D](2:g7,d6)",
+        "h6xa3[D](2:g7,d6)"
+      ],
+      "outcomes": {
+        "h6xc5[D](2:g7,d6)": 1,
+        "h6xb4[D](2:g7,d6)": -1,
+        "h6xa3[D](2:g7,d6)": 1
+      },
+      "line": [
+        "h6xc5[D](2:g7,d6)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 38429,
+      "ply": 48,
+      "pieces": 9,
+      "fen": "B:We5,g5,Kb4,a3,g3,d2,a1:Bb8,a5",
+      "played": "a5xd4[D](5:e5,g5,b4,g3,d2)",
+      "wdl": 1,
+      "best": [
+        "a5xd4[D](5:e5,g5,b4,g3,d2)",
+        "a5xc3[D](5:e5,g5,b4,g3,d2)"
+      ],
+      "outcomes": {
+        "a5xd4[D](5:e5,g5,b4,g3,d2)": 1,
+        "a5xc3[D](5:e5,g5,b4,g3,d2)": 1,
+        "a5xb2[D](5:e5,g5,b4,g3,d2)": -1
+      },
+      "line": [
+        "a5xd4[D](5:e5,g5,b4,g3,d2)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "holdout",
+      "gameId": 39048,
+      "ply": 56,
+      "pieces": 7,
+      "fen": "B:WKd8,e5,e3,b2:Bh6,a5,a3",
+      "played": "a3xc7[D](3:e5,e3,b2)",
+      "wdl": 1,
+      "best": [
+        "a3xc7[D](3:e5,e3,b2)"
+      ],
+      "outcomes": {
+        "a3xb8[D](3:e5,e3,b2)": 0,
+        "a3xc7[D](3:e5,e3,b2)": 1,
+        "a3xd6[D](3:e5,e3,b2)": 0
+      },
+      "line": [
+        "a3xb8[D](3:e5,e3,b2)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "holdout",
+      "gameId": 40118,
+      "ply": 63,
+      "pieces": 6,
+      "fen": "W:Wh6,a1:Bh8,g7,d6,a3",
+      "played": "h6xc5[D](2:g7,d6)",
+      "wdl": 1,
+      "best": [
+        "h6xc5[D](2:g7,d6)"
+      ],
+      "outcomes": {
+        "h6xc5[D](2:g7,d6)": 1,
+        "h6xb4[D](2:g7,d6)": -1
+      },
+      "line": [
+        "h6xc5[D](2:g7,d6)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 40421,
+      "ply": 52,
+      "pieces": 6,
+      "fen": "B:Wf6,c5,f2:Ba7,e7,d6",
+      "played": "d6xb4",
+      "wdl": 0,
+      "best": [
+        "d6xb4"
+      ],
+      "outcomes": {
+        "e7xg5": -1,
+        "d6xb4": 0
+      },
+      "line": [
+        "d6xb4",
+        "f6xd8[D]"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 42133,
+      "ply": 48,
+      "pieces": 7,
+      "fen": "B:WKb6,h6,a5,b4,e3,b2:Ba7",
+      "played": "a7xf4[D](4:b6,b4,e3,b2)",
+      "wdl": 0,
+      "best": [
+        "a7xf4[D](4:b6,b4,e3,b2)"
+      ],
+      "outcomes": {
+        "a7xg5[D](4:b6,b4,e3,b2)": -1,
+        "a7xf4[D](4:b6,b4,e3,b2)": 0
+      },
+      "line": [
+        "a7xg5[D](4:b6,b4,e3,b2)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 45601,
+      "ply": 43,
+      "pieces": 9,
+      "fen": "W:Wh4,c3:Bf8,c7,e7,d6,h6,Kg5,Ke1",
+      "played": "h4xa5[D](3:c7,e7,g5)",
+      "wdl": 0,
+      "best": [
+        "h4xa5[D](3:c7,e7,g5)"
+      ],
+      "outcomes": {
+        "h4xb6[D](3:c7,e7,g5)": -1,
+        "h4xa5[D](3:c7,e7,g5)": 0
+      },
+      "line": [
+        "h4xb6[D](3:c7,e7,g5)",
+        "e1xd8(2:b6,c3)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 50253,
+      "ply": 47,
+      "pieces": 7,
+      "fen": "W:Wh4:Bc7,e7,h6,Kg5,b4,f2",
+      "played": "h4xh4[D](5:c7,e7,g5,b4,f2)",
+      "wdl": 1,
+      "best": [
+        "h4xh4[D](5:c7,e7,g5,b4,f2)",
+        "h4xg3[D](5:c7,e7,g5,b4,f2)"
+      ],
+      "outcomes": {
+        "h4xg1[D](4:c7,e7,g5,f2)": 0,
+        "h4xh4[D](5:c7,e7,g5,b4,f2)": 1,
+        "h4xg3[D](5:c7,e7,g5,b4,f2)": 1
+      },
+      "line": [
+        "h4xg1[D](4:c7,e7,g5,f2)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "holdout",
+      "gameId": 58822,
+      "ply": 44,
+      "pieces": 6,
+      "fen": "B:Wc5,f4,b2:Bc7,d6,e5",
+      "played": "e5xg3",
+      "wdl": 0,
+      "best": [
+        "e5xg3"
+      ],
+      "outcomes": {
+        "d6xb4": -1,
+        "e5xg3": 0
+      },
+      "line": [
+        "d6xb4",
+        "f4xb8[D](2:c7,e5)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "holdout",
+      "gameId": 58861,
+      "ply": 51,
+      "pieces": 8,
+      "fen": "W:Wf6,a5,b4,f4:Ba7,c7,e7,c3",
+      "played": "f6xb6[D](2:c7,e7)",
+      "wdl": 0,
+      "best": [
+        "f6xb6[D](2:c7,e7)"
+      ],
+      "outcomes": {
+        "f6xb6[D](2:c7,e7)": 0,
+        "b4xd2": -1
+      },
+      "line": [
+        "f6xb6[D](2:c7,e7)",
+        "a7xa3(2:b6,b4)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 62276,
+      "ply": 47,
+      "pieces": 6,
+      "fen": "W:Wh6:Ba7,g7,d6,a5,e3",
+      "played": "h6xf2[D](3:g7,d6,e3)",
+      "wdl": 1,
+      "best": [
+        "h6xf2[D](3:g7,d6,e3)"
+      ],
+      "outcomes": {
+        "h6xf2[D](3:g7,d6,e3)": 1,
+        "h6xg1[D](3:g7,d6,e3)": 0
+      },
+      "line": [
+        "h6xf2[D](3:g7,d6,e3)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 63993,
+      "ply": 50,
+      "pieces": 8,
+      "fen": "B:WKd6,c5,d4,d2,f2,h2:Bb8,c7",
+      "played": "c7xh4[D](4:d6,d4,d2,f2)",
+      "wdl": 1,
+      "best": [
+        "c7xh4[D](4:d6,d4,d2,f2)"
+      ],
+      "outcomes": {
+        "c7xh4[D](4:d6,d4,d2,f2)": 1,
+        "c7xg3[D](4:d6,d4,d2,f2)": -1
+      },
+      "line": [
+        "c7xh4[D](4:d6,d4,d2,f2)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 64014,
+      "ply": 43,
+      "pieces": 6,
+      "fen": "W:Wh4,e1:Be7,g7,g5,b2",
+      "played": "h4xd8[D](2:e7,g5)",
+      "wdl": 0,
+      "best": [
+        "h4xd8[D](2:e7,g5)"
+      ],
+      "outcomes": {
+        "h4xd8[D](2:e7,g5)": 0,
+        "h4xh8[D](2:g7,g5)": -1
+      },
+      "line": [
+        "h4xd8[D](2:e7,g5)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "holdout",
+      "gameId": 66404,
+      "ply": 65,
+      "pieces": 6,
+      "fen": "W:Wb6,a5:Bc7,f6,h6,Kb2",
+      "played": "b6xh4[D](2:c7,f6)",
+      "wdl": 0,
+      "best": [
+        "b6xh4[D](2:c7,f6)"
+      ],
+      "outcomes": {
+        "b6xg5[D](2:c7,f6)": -1,
+        "b6xh4[D](2:c7,f6)": 0
+      },
+      "line": [
+        "b6xg5[D](2:c7,f6)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 66454,
+      "ply": 62,
+      "pieces": 5,
+      "fen": "B:WKb4,e3,b2,h2:Ba3",
+      "played": "a3xg5[D](2:e3,b2)",
+      "wdl": 0,
+      "best": [
+        "a3xh6[D](2:e3,b2)",
+        "a3xg5[D](2:e3,b2)",
+        "a3xf4[D](2:e3,b2)"
+      ],
+      "outcomes": {
+        "a3xc5": -1,
+        "a3xh6[D](2:e3,b2)": 0,
+        "a3xg5[D](2:e3,b2)": 0,
+        "a3xf4[D](2:e3,b2)": 0
+      },
+      "line": [
+        "a3xh6[D](2:e3,b2)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 68697,
+      "ply": 45,
+      "pieces": 7,
+      "fen": "W:Wh6,h4:Bc7,g7,d6,a5,e3",
+      "played": "h6xf2[D](3:g7,d6,e3)",
+      "wdl": 1,
+      "best": [
+        "h6xf2[D](3:g7,d6,e3)"
+      ],
+      "outcomes": {
+        "h6xf2[D](3:g7,d6,e3)": 1,
+        "h6xg1[D](3:g7,d6,e3)": 0
+      },
+      "line": [
+        "h6xf2[D](3:g7,d6,e3)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "holdout",
+      "gameId": 71728,
+      "ply": 56,
+      "pieces": 6,
+      "fen": "B:WKf8,h4,e3,b2:Ba5,a3",
+      "played": "a3xh6[D](2:e3,b2)",
+      "wdl": 0,
+      "best": [
+        "a3xh6[D](2:e3,b2)",
+        "a3xf4[D](2:e3,b2)"
+      ],
+      "outcomes": {
+        "a3xh6[D](2:e3,b2)": 0,
+        "a3xg5[D](2:e3,b2)": -1,
+        "a3xf4[D](2:e3,b2)": 0
+      },
+      "line": [
+        "a3xh6[D](2:e3,b2)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 72653,
+      "ply": 43,
+      "pieces": 9,
+      "fen": "W:Wh4,c3:Bb8,c7,e7,d6,h6,Kg5,Ke1",
+      "played": "h4xa5[D](3:c7,e7,g5)",
+      "wdl": 0,
+      "best": [
+        "h4xa5[D](3:c7,e7,g5)"
+      ],
+      "outcomes": {
+        "h4xb6[D](3:c7,e7,g5)": -1,
+        "h4xa5[D](3:c7,e7,g5)": 0
+      },
+      "line": [
+        "h4xb6[D](3:c7,e7,g5)",
+        "e1xd8(2:b6,c3)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 72655,
+      "ply": 50,
+      "pieces": 8,
+      "fen": "B:Wd6,a5,f4,d2,f2,c1:Bb8,c7",
+      "played": "c7xc3[D](4:d6,f4,d2,f2)",
+      "wdl": 1,
+      "best": [
+        "c7xc3[D](4:d6,f4,d2,f2)"
+      ],
+      "outcomes": {
+        "c7xb4[D](4:d6,f4,d2,f2)": -1,
+        "c7xc3[D](4:d6,f4,d2,f2)": 1
+      },
+      "line": [
+        "c7xb4[D](4:d6,f4,d2,f2)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 78595,
+      "ply": 52,
+      "pieces": 7,
+      "fen": "B:We5,d4,b2,d2,h2:Bh6,a3",
+      "played": "a3xd6[D](3:e5,b2,d2)",
+      "wdl": 1,
+      "best": [
+        "a3xb8[D](3:e5,b2,d2)",
+        "a3xc7[D](3:e5,b2,d2)",
+        "a3xd6[D](3:e5,b2,d2)",
+        "a3xb6[D](3:d4,b2,d2)",
+        "a3xc5[D](3:d4,b2,d2)"
+      ],
+      "outcomes": {
+        "a3xb8[D](3:e5,b2,d2)": 1,
+        "a3xc7[D](3:e5,b2,d2)": 1,
+        "a3xd6[D](3:e5,b2,d2)": 1,
+        "a3xa7[D](3:d4,b2,d2)": 0,
+        "a3xb6[D](3:d4,b2,d2)": 1,
+        "a3xc5[D](3:d4,b2,d2)": 1
+      },
+      "line": [
+        "a3xb8[D](3:e5,b2,d2)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "holdout",
+      "gameId": 87495,
+      "ply": 62,
+      "pieces": 5,
+      "fen": "B:Wh4,b2,d2:Bh6,a3",
+      "played": "a3xe3[D](2:b2,d2)",
+      "wdl": 1,
+      "best": [
+        "a3xf4[D](2:b2,d2)",
+        "a3xe3[D](2:b2,d2)"
+      ],
+      "outcomes": {
+        "a3xg5[D](2:b2,d2)": -1,
+        "a3xf4[D](2:b2,d2)": 1,
+        "a3xe3[D](2:b2,d2)": 1
+      },
+      "line": [
+        "a3xg5[D](2:b2,d2)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "holdout",
+      "gameId": 92473,
+      "ply": 59,
+      "pieces": 7,
+      "fen": "W:Wb2,c1:Bd6,d4,f4,a3,d2",
+      "played": "c1xe7(3:d6,d4,d2)",
+      "wdl": 0,
+      "best": [
+        "c1xe7(3:d6,d4,d2)"
+      ],
+      "outcomes": {
+        "c1xe7(3:d6,d4,d2)": 0,
+        "c1xg5(2:f4,d2)": -1
+      },
+      "line": [
+        "c1xg5(2:f4,d2)",
+        "a3xh6[D](2:g5,b2)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 94271,
+      "ply": 69,
+      "pieces": 7,
+      "fen": "W:Wh6,h4:Bg7,d6,d4,Ka1,Kc1",
+      "played": "h6xg1[D](3:g7,d6,d4)",
+      "wdl": 0,
+      "best": [
+        "h6xf2[D](3:g7,d6,d4)",
+        "h6xg1[D](3:g7,d6,d4)"
+      ],
+      "outcomes": {
+        "h6xe3[D](3:g7,d6,d4)": -1,
+        "h6xf2[D](3:g7,d6,d4)": 0,
+        "h6xg1[D](3:g7,d6,d4)": 0
+      },
+      "line": [
+        "h6xe3[D](3:g7,d6,d4)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 94753,
+      "ply": 54,
+      "pieces": 8,
+      "fen": "B:Wd6,f6,e5,e3,b2,a1:Bd8,a3",
+      "played": "a3xb4[D](4:d6,f6,e3,b2)",
+      "wdl": 1,
+      "best": [
+        "a3xc5[D](4:d6,f6,e3,b2)",
+        "a3xb4[D](4:d6,f6,e3,b2)"
+      ],
+      "outcomes": {
+        "a3xc5[D](4:d6,f6,e3,b2)": 1,
+        "a3xb4[D](4:d6,f6,e3,b2)": 1,
+        "a3xa3[D](4:d6,f6,e3,b2)": 0
+      },
+      "line": [
+        "a3xc5[D](4:d6,f6,e3,b2)"
+      ]
+    },
+    {
+      "group": "capture",
+      "split": "dev",
+      "gameId": 99075,
+      "ply": 51,
+      "pieces": 6,
+      "fen": "W:Wc5,d2,h2:Bb6,f4,c3",
+      "played": "d2xb4",
+      "wdl": 0,
+      "best": [
+        "d2xb4"
+      ],
+      "outcomes": {
+        "c5xa7": -1,
+        "d2xb4": 0
+      },
+      "line": [
+        "c5xa7",
+        "c3xe1[D]"
+      ]
+    }
+  ]
+}

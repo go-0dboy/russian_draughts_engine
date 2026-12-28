@@ -33,6 +33,8 @@ test('release copies a verified tablebase set and rewrites shard paths', t => {
         sha256: manifestHash }, output);
     assert.equal(gate.file, 'assets/tablebases.json');
     const released = JSON.parse(fs.readFileSync(path.join(output, gate.file), 'utf8'));
+    assert.equal(gate.sha256, crypto.createHash('sha256').update(fs.readFileSync(path.join(output, gate.file))).digest('hex'));
+    assert.notEqual(gate.sha256, manifestHash);
     assert.equal(released.shards[0].file, 'tablebases/00-four.jstb2');
     assert.equal(fs.readFileSync(path.join(output, 'assets', released.shards[0].file), 'utf8'), 'dense tablebase');
 });
@@ -46,6 +48,8 @@ test('runtime whitelist excludes development artifacts', () => {
     assert.ok(runtimeFiles.includes('tablebase-set.js'));
     assert.ok(runtimeFiles.includes('play-cli.js'));
     assert.ok(runtimeFiles.includes('evaluate-strategic.js'));
+    assert.ok(runtimeFiles.includes('evaluate-pattern.js'));
+    assert.ok(!runtimeFiles.some(f=>f.includes('eval-pattern-')));
     for (const file of runtimeFiles) {
         assert.equal(file.startsWith('tools/'), false);
         assert.equal(file.startsWith('test/'), false);

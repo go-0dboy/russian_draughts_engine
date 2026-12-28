@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { run, normalize, digest, acquire } = require('../tools/parallel-match.js');
+const { run, normalize, digest, acquire, orderedReport } = require('../tools/parallel-match.js');
 const { PairedSequential } = require('../tools/paired-sequential.js');
 const { ParallelSearcher } = require('../parallel.js');
 const { parsePosition } = require('../notation.js');
@@ -89,6 +89,36 @@ test('campaign budget extends without replaying or changing completed pairs', as
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('ordered statistics wait for gaps and exclude work past the first decision', () => {
+    const win = { games: [{ points: 1, moves: [] }, { points: 1, moves: [] }] };
+    const o = { alpha: 0.95 };
+    const buffered = orderedReport([null, win], o);
+    assert.equal(buffered.games, 0);
+    assert.equal(buffered.bufferedPairs, 1);
+    const decided = orderedReport([win, win], o);
+    assert.equal(decided.pairedSequential.status, 'accepted-h1');
+    assert.equal(decided.games, 2);
+    assert.equal(decided.bufferedPairs, 1);
+});
+
+test('pair workers save in-flight work on stop and resume without replay', async t => {
+    const dir = temp();
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const opts = { ...options(dir), pairWorkers: 2, maxGames: 6 };
+    opts.openingsData.push({ fen: 'B:Wb4:Bc5', sourceGame: 3 });
+    let stop = false;
+    const partial = await run({ ...opts, shouldStop: () => stop,
+        onProgress: p => { if (p.phase === 'saved') stop = true; } });
+    assert.equal(partial.games, 4);
+    const files = ['pair-000000.json', 'pair-000001.json'].map(name => path.join(dir, name));
+    const originals = files.map(file => fs.readFileSync(file, 'utf8'));
+    const complete = await run(opts);
+    assert.equal(complete.games, 6);
+    assert.deepEqual(files.map(file => fs.readFileSync(file, 'utf8')), originals);
+    assert.deepEqual(await run(opts), complete);
+    await assert.rejects(run({ ...opts, pairWorkers: 1 }), /Incompatible/);
+});
+
 test('resume rejects tampered outcome even when its pair checksum was recomputed', async () => {
     const dir = temp();
     try {
@@ -109,11 +139,29 @@ test('campaign refuses concurrent writers and malformed limits', () => {
     } finally { release(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('paired evaluation match binds the candidate model and uses single-thread search on both sides', async t => {
+    const dir = temp();
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const candidateEvalFile = require.resolve('../models/eval-strategic-deep-v1.json');
+    const opts = { ...options(dir), threads: 1, pairWorkers: 2, maxPly: 2, candidateEvalFile,
+        openingsData: [{ fen: 'W:Wa3,c3,e3,g3:Bb6,d6,f6,h6', sourceGame: 1 },
+            { fen: 'B:Wa3,c3,e3,g3:Bb6,d6,f6,h6', sourceGame: 2 }] };
+    const report = await run(opts);
+    assert.equal(report.games, 4);
+    assert.ok(report.stats.baseline.searches > 0 && report.stats.candidate.searches > 0);
+    const { identityData } = JSON.parse(fs.readFileSync(path.join(dir, 'campaign.json')));
+    assert.equal(identityData.candidateEvalFile, candidateEvalFile);
+    assert.notEqual(identityData.evalFile, candidateEvalFile);
+    assert.ok(identityData.hashes['models/eval-strategic-deep-v1.json']);
+    assert.throws(() => normalize({ ...opts, threads: 2 }), /requires/);
+});
+
 test('real non-forced root/lazy matches retain PV and wall-clock metrics', async () => {
     for (const mode of ['root', 'lazy']) {
         const dir = temp();
         try {
             const report = await run({ ...options(dir), mode, maxGames: 2, maxPly: 2, warmDepth: 3,
+                baselineLazy: mode === 'lazy', lazySharedGeneration: mode === 'lazy',
                 openingsData: [{ fen: 'W:Wa3,c3,e3,g3:Bb6,d6,f6,h6', sourceGame: 1 }] });
             assert.equal(report.games, 2);
             assert.ok(report.stats.candidate.searches > 0); assert.ok(report.stats.baseline.searches > 0);
@@ -123,4 +171,44 @@ test('real non-forced root/lazy matches retain PV and wall-clock metrics', async
             assert.ok(pair.games.every(g => g.moves.every(m => Array.isArray(m.pv))));
         } finally { fs.rmSync(dir, { recursive: true, force: true }); }
     }
+});
+
+test('selective search is limited to one thread with the same evaluator and bound to resume', async t => {
+    const dir = temp();
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const opts = { ...options(dir), threads: 1, pairWorkers: 2, selectiveV1: true };
+    assert.throws(() => normalize({ ...opts, threads: 2 }), /Selective/);
+    assert.throws(() => normalize({ ...opts, candidateEvalFile: 'other.json' }), /Selective/);
+    const report = await run(opts);
+    assert.equal(report.games, 4);
+    const { identityData } = JSON.parse(fs.readFileSync(path.join(dir, 'campaign.json')));
+    assert.equal(identityData.parameters.selectiveV1, true);
+    assert.equal(identityData.candidateEvalFile, identityData.evalFile);
+    await assert.rejects(run({ ...options(dir), pairWorkers: 2 }), /Incompatible/);
+});
+
+test('freshBounds is isolated and bound to campaign identity', async t => {
+    const dir = temp();
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const opts = { ...options(dir), threads: 1, pairWorkers: 2, freshBounds: true };
+    assert.throws(() => normalize({ ...opts, threads: 2 }), /freshBounds/);
+    assert.throws(() => normalize({ ...opts, selectiveV1: true }), /freshBounds/);
+    assert.equal((await run(opts)).games, 4);
+    const { identityData } = JSON.parse(fs.readFileSync(path.join(dir, 'campaign.json')));
+    assert.equal(identityData.parameters.freshBounds,true);
+    await assert.rejects(run({ ...options(dir), threads: 1, selectiveV1: true, pairWorkers: 2 }), /Incompatible/);
+});
+
+test('excluded FENs outside the split do not inflate the required opening count', async t => {
+    const dir = temp();
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const pdn = path.join(dir, 'input.pdn');
+    fs.writeFileSync(pdn, ['c3-b4','g3-f4'].map((m,i) =>
+        '[Event "game-' + i + '"]\n[Result "*"]\n1. ' + m + ' b6-a5 *\n\n').join(''));
+    const { collectOpenings } = require('../tools/depth-match');
+    const split = { mode: 'validation', validationModulo: 1, validationFold: 0, uniquePositions: true };
+    const both = await collectOpenings(pdn, 2, 1, 42, split);
+    const result = await collectOpenings(pdn, 1, 1, 42,
+        { ...split, excludedFens: [both[0].fen, 'W:Wc3:Bb6'] });
+    assert.deepEqual(result, [both[1]]);
 });

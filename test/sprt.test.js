@@ -147,10 +147,10 @@ test('eval gate is bound to the exact model used by SPRT', t => {
         openingSplit: { mode: 'validation' }, sprt: { status: 'accepted-h1' },
         speed: { baseline: { nps: 1000 }, candidate: { nps: 950 } } }));
     fs.writeFileSync(validation, JSON.stringify({ format: 'js-russian-draughts-nnue-validation-v1',
-        rulesRevision: 2, positions: 1000, model: path.basename(model),
+        rulesRevision: 2, positions: 1000, model: path.basename(model), modelSha256: candidateSha256,
         improvementVsZero: 0.1, improvementVsClassical: 0.1 }));
     fs.writeFileSync(tactical, JSON.stringify({ format: 'js-russian-draughts-tactical-report-v1',
-        rulesRevision: 2, ok: true, evalFile: path.basename(model) }));
+        rulesRevision: 2, ok: true, evalFile: path.basename(model), evalSha256: candidateSha256 }));
     const options = { evalReport: match, evalFile: model, validationReport: validation,
         tacticalReport: tactical };
     const gate = build(options).eval;
@@ -174,14 +174,22 @@ test('strategic eval gate allows a measured speed-for-strength tradeoff', t => {
         openingSplit: { mode: 'validation' }, sprt: { status: 'accepted-h1' },
         speed: { baseline: { nps: 1000000 }, candidate: { nps: 350000 } } }));
     fs.writeFileSync(validation, JSON.stringify({ format: 'js-russian-draughts-strategic-validation-v1',
-        rulesRevision: 2, model: 'strategic.json',
+        rulesRevision: 2, model: 'strategic.json', modelSha256: candidateSha256,
         targets: { samples: 5000, improvement: { mse: 0.01, mae: -0.005 } },
         policy: { positions: 10000, visits: 20000, relativeImprovement: 0.01 } }));
     fs.writeFileSync(tactical, JSON.stringify({ format: 'js-russian-draughts-tactical-report-v1',
-        rulesRevision: 2, ok: true, evalFile: 'strategic.json' }));
+        rulesRevision: 2, ok: true, evalFile: 'strategic.json', evalSha256: candidateSha256 }));
     const options = { evalReport: match, evalFile: model, validationReport: validation,
         tacticalReport: tactical };
     assert.equal(build(options).eval.enabled, true);
+    assert.equal(build({ ...options, evalTimeMs: 250 }).eval.enabled, false);
+    const timed = JSON.parse(fs.readFileSync(match));
+    timed.timeMs = 250;
+    timed.openingSplit.uniquePositions = true;
+    timed.skipForcedSearch = true;
+    timed.sprt.games = 100;
+    fs.writeFileSync(match, JSON.stringify(timed));
+    assert.equal(build({ ...options, evalTimeMs: 250 }).eval.enabled, true);
     const slow = JSON.parse(fs.readFileSync(match));
     slow.speed.candidate.nps = 249999;
     fs.writeFileSync(match, JSON.stringify(slow));

@@ -15,7 +15,8 @@
       "best": ["c3-h8", "c3-g7", "c3-a5", "c3-e5", "c3-b4", "c3-b2", "c3-d2", "c3-a1", "c3-e1", "g3-b8", "g3-c7", "g3-e5", "g3-f4", "g3-h4", "g3-f2", "g3-h2", "g3-e1"],
       "oracle": { "kind": "tablebase-wdl", "pieces": 4, "wdl": 0, "rulesRevision": 2,
         "shardSha256": "dcd0f1a5c32bffffe66e1a4d8a1244645e9348b1453addd52a53c5ed898315f5" },
-      "referenceScore": { "profile": "search-pre-spsa-v4", "score": 0, "tolerance": 1 }
+      "referenceScore": { "profile": "search-pre-spsa-v4", "score": 2, "tolerance": 0,
+        "note": "Clock-aware TT, 4 MiB, depth 10 without bases. Exact WDL remains zero." }
     },
     { "id": "promotion-win", "fen": "W:Wc7:B", "depth": 8, "best": ["c7-b8[D]", "c7-d8[D]"] }
   ]

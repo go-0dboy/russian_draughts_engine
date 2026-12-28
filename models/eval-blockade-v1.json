@@ -1,0 +1,87 @@
+{
+  "format": "js-russian-draughts-blockade-v1",
+  "version": 1,
+  "rulesRevision": 2,
+  "base": {
+    "format": "js-russian-draughts-strategic-v1",
+    "version": "1-domain-prior",
+    "rulesRevision": 2,
+    "psqt": {
+      "format": "js-russian-draughts-psqt-v1",
+      "version": 1,
+      "rulesRevision": 2,
+      "man": [
+        129,
+        133,
+        152,
+        96,
+        116,
+        86,
+        95,
+        87,
+        102,
+        100,
+        94,
+        95,
+        89,
+        93,
+        95,
+        107
+      ],
+      "king": [
+        299,
+        269,
+        317,
+        294,
+        280,
+        294,
+        303,
+        313,
+        286,
+        325,
+        290,
+        316,
+        320,
+        299,
+        337,
+        304
+      ],
+      "tempo": 21,
+      "equalKingsScale": 0.1
+    },
+    "weights": {
+      "manMobility": 1,
+      "kingMobility": 0.25,
+      "connected": 1,
+      "isolated": -1,
+      "centerMen": 2,
+      "centerControl": 0.5,
+      "passedProgress": 3,
+      "promotionThreat": 4,
+      "blocked": -2,
+      "blockade": 2,
+      "flankBalance": -1,
+      "largestGroup": 1,
+      "backRank": 0.5
+    },
+    "training": {
+      "kind": "constrained-domain-prior",
+      "purpose": "center, structure, passed men, promotion, blockade and king activity"
+    }
+  },
+  "weights": {
+    "locked": -2.279,
+    "bottleneck": -0.173,
+    "economy": 0,
+    "breakout": 4.62
+  },
+  "training": {
+    "quietOnly": true,
+    "constrained": true,
+    "train": "d2827c339b5883810f58d0739757d9d48a13bbefac5779f62dfa65f5478a8e66",
+    "samples": 41230,
+    "clip": 150,
+    "ridge": 4123,
+    "maxWeight": 10
+  }
+}

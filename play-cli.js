@@ -312,7 +312,7 @@ async function runConsoleGame(options = {}) {
         write('Команды: «сдаюсь», «ничья», «выход». Выход прерывает партию без сохранения.\n');
 
         while (true) {
-            const status = engine.status();
+            const status = engine.status('local');
             if (status.over) { completed = { result: status.result, reason: status.reason }; break; }
             write(engine.position.pretty());
             write(`Ход: ${sideName(engine.position.sideToMove)}\n`);

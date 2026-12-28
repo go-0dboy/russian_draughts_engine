@@ -1,0 +1,166 @@
+{
+  "hashes": {
+    "reports/parallel-gate-v3.json": "111149817daa25aa2a0829b05b41f1322997b5c13fb3ed76e3feeae5772da7e7",
+    "reports/parallel-tactical-v2.json": "b6674967e6394a40b199a25e5275a804c8f4dfff2ae308d98369108d1aadc3db",
+    "reports/parallel-diagnosis-deep-2026-09-12.json": "3b0ff1328883c7ce48eb36b0106223c8d77a50e05404ea510f1252011d807814",
+    "reports/parallel-diagnosis-4threads-2026-09-12.json": "eae173ecb9518f85dc51bfb1563341b6327f180e81df10ee2f2108a35748cec5",
+    "reports/parallel-matches/root-t2-250/campaign.json": "d697d6054f6a6292d6b47bc5bd81aace6e22b6aead7548fd34a079b2f3cccd3f",
+    "reports/parallel-matches/root-t2-250/report.json": "91d88224f44690ef1a09e539b5e98fc9bd1e07b7f83b494dd5e6f4d4f6368728",
+    "reports/parallel-matches/lazy-t2-250/campaign.json": "72845d1a029485b82cd139fd786e6c5deb372d17ea29d877550795019c369f88",
+    "reports/parallel-matches/lazy-t2-250/report.json": "46c297dbc384dd61a1bf487d096356f57d6468d4a4b0f4a16f34657065a3497a",
+    "reports/parallel-matches/lazy-generation-unique-t2-250/campaign.json": "db66845154302ef50a6e58b44c602336bb5a7156381077497bbc51b57d37713b",
+    "reports/parallel-matches/lazy-generation-unique-t2-250/report.json": "56c9c609a6dccd299611c70ea14e5565e1fc5ae39a17f5ca68d88a3d31e2e7d3",
+    "release-gates.json": "fa263c2f2dcd1a417fc4acaefa4b2ccd8a5207de7e6776ec7028a346d3ae0776"
+  },
+  "rootThreads": 4,
+  "records": [
+    {
+      "depth": 11,
+      "runs": 3,
+      "speedup": 0.8144094174971579,
+      "complete": true,
+      "sameMove": false,
+      "sameScore": false,
+      "pass": false
+    },
+    {
+      "depth": 12,
+      "runs": 3,
+      "speedup": 1.2954838848300994,
+      "complete": true,
+      "sameMove": false,
+      "sameScore": false,
+      "pass": false
+    },
+    {
+      "depth": 13,
+      "runs": 3,
+      "speedup": 1.3638515027326734,
+      "complete": true,
+      "sameMove": true,
+      "sameScore": true,
+      "pass": true
+    }
+  ],
+  "modes": {
+    "root": {
+      "tactical": 11,
+      "diagnostic": [
+        {
+          "threads": 2,
+          "depths": [
+            11,
+            12
+          ],
+          "trials": 8,
+          "moveDifferences": 3,
+          "scoreDifferences": 4
+        },
+        {
+          "threads": 4,
+          "depths": [
+            11,
+            12
+          ],
+          "trials": 8,
+          "moveDifferences": 7,
+          "scoreDifferences": 8
+        }
+      ]
+    },
+    "lazy": {
+      "tactical": 11,
+      "diagnostic": [
+        {
+          "threads": 2,
+          "depths": [
+            11,
+            12
+          ],
+          "trials": 8,
+          "moveDifferences": 3,
+          "scoreDifferences": 4
+        },
+        {
+          "threads": 4,
+          "depths": [
+            11,
+            12
+          ],
+          "trials": 8,
+          "moveDifferences": 6,
+          "scoreDifferences": 6
+        }
+      ]
+    }
+  },
+  "matches": [
+    {
+      "name": "root",
+      "mode": "root",
+      "baseline": "single",
+      "sharedGeneration": false,
+      "openings": "5c5e29e63eeed33d65dff1de6cdd2278e2a379adfc5bc26fab037628cd896bca",
+      "pairDigest": "10e972c8b3f9d66ecca9fee6422fd8cd9a2c9833bcd3d451d2c9779f6645176f",
+      "unique": 274,
+      "wdl": [
+        194,
+        597,
+        209
+      ],
+      "score": 0.4925,
+      "severe": {
+        "baseline": 0,
+        "candidate": 1
+      },
+      "status": "continue"
+    },
+    {
+      "name": "lazy",
+      "mode": "lazy",
+      "baseline": "single",
+      "sharedGeneration": false,
+      "openings": "5c5e29e63eeed33d65dff1de6cdd2278e2a379adfc5bc26fab037628cd896bca",
+      "pairDigest": "6aead12ac90b74ddd6af68e20bc4df44fef183d23c8c7cfed9c54cb86bff344a",
+      "unique": 274,
+      "wdl": [
+        193,
+        643,
+        164
+      ],
+      "score": 0.5145,
+      "severe": {
+        "baseline": 0,
+        "candidate": 0
+      },
+      "status": "continue"
+    },
+    {
+      "name": "lazy-generation-unique",
+      "mode": "lazy",
+      "baseline": "lazy",
+      "sharedGeneration": true,
+      "openings": "7f5538289c3a1744d6632bdff0d5475ac05613c9d4b5a4713cab4a00db78e3eb",
+      "pairDigest": "4f5baad8b12cdd7a35361fdc3fdcfaa9a7951a518bdfe63764f766243a628e4c",
+      "unique": 500,
+      "wdl": [
+        197,
+        586,
+        217
+      ],
+      "score": 0.49,
+      "severe": {
+        "baseline": 76,
+        "candidate": 82
+      },
+      "status": "continue"
+    }
+  ],
+  "threads": {
+    "enabled": false,
+    "default": 1,
+    "max": 32,
+    "mode": "root",
+    "gate": "closed: requires depths 11-13, same moves, and >=1.05x at every depth"
+  }
+}

@@ -1,5 +1,7 @@
 # Разработка и quality gates
 
+[Действующий план](STRENGTH_ROADMAP.md) · [Журнал решений и бюджеты](STRENGTH_DECISIONS.md)
+
 ## Статус
 
 Оптимизация 2026-09-09: предвычисленные маски strategic evaluation, max-heap
@@ -20,7 +22,7 @@
 | Mini-batch optimizer | реализовано | streaming shuffle + AdamW, batch 64–128 |
 | Incremental/quantized NNUE | реализовано | holdout +27.49%, tactical 11/11; SPRT H0 и speed gate провалены |
 | Persistent workers + shared TT | реализовано | depth-11 gate провален |
-| Lazy SMP/root batching | реализовано | offsets + batches 1/2/4; ни один режим не принят |
+| Lazy SMP/root batching | реализовано | по 1000 партий на режим, оба теста `continue`; кандидат с общим поколением TT проверяется отдельно |
 | Root work stealing v2 | gate провален | main-first/YBWC probe; depth 11–13 не прошли все условия |
 | SPRT match harness | готово | paired colors, early H0/H1, JSON report |
 | Depth strength match | готово | paired colors, Elo/CI/NPS report |
@@ -71,7 +73,11 @@ unit tests, perft и PDN replay. Tablebase: verify только при изме�
 Параметры или модель принимаются только при одновременном прохождении tactical,
 независимого holdout, search-speed и статистически значимого engine match.
 
-## Следующие эксперименты
+## Архив гипотез и проверок
+
+Предложения ниже не открывают задачи автоматически.
+
+Актуальная последовательность и критерии допуска указаны в [плане развития](STRENGTH_ROADMAP.md).
 
 1. Фазировать strategic weights: полный corpus показывает +0.594 п.п. в
    миттельшпиле и +1.853 п.п. в окончаниях, но -0.987 п.п. в дебюте без книги.
@@ -90,7 +96,8 @@ unit tests, perft и PDN replay. Tablebase: verify только при изме�
    Результаты: [отчёт этапа 1](../reports/parallel-diagnosis-stage1-2026-09-12.md).
    Инструмент этапа 2 готов: [парные fixed-time матчи](PARALLEL_MATCH.md),
    сохранение каждой партии, resume/расширение лимита и парная статистика.
-   Далее — длинные кампании, а не ручное открытие Threads.
+   На исторической выборке Lazy набрал 51,45%, Root 49,25%. В новых кампаниях
+   одна пара приходится на одну уникальную FEN. Threads остаётся закрытым.
 6. Расширенная двухуровневая книга до 32-го полухода принята; следующий кандидат
    должен сравниваться именно с ней на неизменном train/validation split.
 7. Искать усиление timed search через более точную оценку и pruning: extensions

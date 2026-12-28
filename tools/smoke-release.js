@@ -3,12 +3,21 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 
 function main() {
     const root = path.resolve(process.argv[2] || 'dist/russian-draughts-engine');
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
     const gates = JSON.parse(fs.readFileSync(path.join(root, 'release-gates.json'), 'utf8'));
+    const version = require('../package.json').version;
+    assert.equal(manifest.version, version);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).version, version);
+    assert.ok(fs.readFileSync(path.join(root, 'README.md'), 'utf8').split('\n')[0].endsWith(' v' + version));
+    const hub = spawnSync(process.execPath, [path.join(root, 'bin', 'russian-draughts-engine.js')],
+        { input: 'hub\nquit\n', encoding: 'utf8', cwd: root, timeout: 10000 });
+    assert.equal(hub.status, 0, hub.stderr);
+    assert.equal(hub.stdout.match(/\bversion=(\S+)/)?.[1], version);
     const api = require(path.join(root, 'index.js'));
     assert.equal(typeof api.Engine, 'function');
     assert.equal(typeof api.createEngine, 'function');
@@ -27,6 +36,10 @@ function main() {
     assert.match(result.bestMove, /^[a-h][1-8][-x][a-h][1-8]/);
     assert.equal(api.notation.formatPosition(engine.position), engine.fen());
     if (manifest.gates.tablebase) {
+        const catalog = manifest.files[gates.tablebase.file];
+        assert.equal(gates.tablebase.sha256, catalog.sha256);
+        assert.equal(gates.tablebase.sha256, crypto.createHash('sha256')
+            .update(fs.readFileSync(path.join(root, gates.tablebase.file))).digest('hex'));
         assert.equal(engine.tablebase?.maxPieces, gates.tablebase.maxPieces);
         engine.setPosition('W:Wc3:Bb4');
         const endgame = engine.search({ depth: 4, useBook: false });

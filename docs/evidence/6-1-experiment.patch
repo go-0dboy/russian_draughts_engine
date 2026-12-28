@@ -1,0 +1,73 @@
+--- a/search.js
++++ b/search.js
+@@ -31,6 +31,40 @@
+     return high >>> 0;
+ }
+
++// A king ending can revisit the same board with different histories.
++// Cache only the original legal move order, never scores or draw decisions.
++class KingMoves {
++    constructor() {
++        this.white = new Uint32Array(8192);
++        this.black = new Uint32Array(8192);
++        this.count = new Uint8Array(8192);
++        this.lo = new Int32Array(8192 * 24);
++        this.hi = new Int32Array(8192 * 24);
++    }
++    generate(position, list) {
++        const b = position.b;
++        const slot = ((position.key & 4095) << 1) | position.sideToMove;
++        const start = slot * 24, n = this.count[slot];
++        if (n && this.white[slot] === b[1] && this.black[slot] === b[3]) {
++            list.count = n;
++            for (let i = 0; i < n; i++) {
++                list.lo[i] = this.lo[start + i];
++                list.hi[i] = this.hi[start + i];
++            }
++            return;
++        }
++        generateAllMoves(position, position.sideToMove, list);
++        if (!list.count || list.count > 24) return;
++        this.white[slot] = b[1];
++        this.black[slot] = b[3];
++        this.count[slot] = list.count;
++        for (let i = 0; i < list.count; i++) {
++            this.lo[start + i] = list.lo[i];
++            this.hi[start + i] = list.hi[i];
++        }
++    }
++}
++
+ class Searcher {
+     constructor(ttMb = 32, evaluator = evaluate, options = {}) {
+         this.profile = options.profile === undefined ? 'auto' : options.profile;
+@@ -68,6 +102,7 @@
+             this.tt.probeEntry = () => null;
+             this.tt.store = () => {};
+         }
++        this.kingMoves = null;
+         this.lists = Array.from({ length: MAX_PLY }, () => new MoveList());
+         this.moveScores = Array.from({ length: MAX_PLY }, () => new Int32Array(256));
+         this.history = new Int32Array(1024);
+@@ -100,7 +135,10 @@
+     }
+
+     clear(clearTable = true) {
+-        if (clearTable) this.tt.clear();
++        if (clearTable) {
++            this.tt.clear();
++            this.kingMoves?.count.fill(0);
++        }
+         this.history.fill(0); this.killerLo.fill(0); this.killerHi.fill(0);
+         this.counterLo.fill(0); this.counterHi.fill(0); this.correction.fill(0);
+     }
+@@ -319,7 +357,8 @@
+             }
+         }
+         const list = this.lists[ply];
+-        generateAllMoves(position, position.sideToMove, list);
++        if (position.b[0] | position.b[2]) generateAllMoves(position, position.sideToMove, list);
++        else (this.kingMoves ??= new KingMoves()).generate(position, list);
+         if (list.count === 0) return -VALUE_MATE + ply;
+         const captures = (list.lo[0] & CAPTURE_FLAG) !== 0;
+         const threatNode = depth === 0 && !captures && this.threatQuiescence

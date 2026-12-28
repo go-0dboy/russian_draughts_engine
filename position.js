@@ -322,10 +322,10 @@ class Position extends BitBoard {
     // ========================================================
     // ОПРЕДЕЛЕНИЕ ПОВТОРЕНИЙ
     // ========================================================
-    isRepetition() {
+    isRepetition(occurrences = 2) {
         const end = Math.max(0, this._historyPly - this.reversiblePly);
         for (let i = this._historyPly - 2; i >= end; i -= 2) {
-            if (this._histKey[i] === this.key && this._histKeyHi[i] === this.keyHi) return true;
+            if (this._histKey[i] === this.key && this._histKeyHi[i] === this.keyHi && --occurrences <= 1) return true;
         }
         return false;
     }
@@ -359,7 +359,10 @@ class Position extends BitBoard {
     // КОПИРОВАНИЕ
     // ========================================================
     copy() {
-        const p = new Position();
+        return this._copyInto(new Position());
+    }
+
+    _copyInto(p) {
         p.b.set(this.b);  // копируем битборды (наследовано из BitBoard)
         p.pieceList[WHITE].set(this.pieceList[WHITE]);
         p.pieceList[BLACK].set(this.pieceList[BLACK]);
@@ -371,7 +374,15 @@ class Position extends BitBoard {
         p.key = this.key;
         p.keyHi = this.keyHi;
         p.reversiblePly = this.reversiblePly;
-        p._historyPly = 0;
+        const n = p._historyPly = this._historyPly;
+        if (n) {
+            for (const field of ['_histKey', '_histKeyHi', '_histFrom', '_histTo',
+                '_histMovingPiece', '_histPromo', '_histCapturedCount', '_histReversible'])
+                p[field].set(this[field].subarray(0, n));
+            const end = n * MAX_CAP_PER_MOVE;
+            p._histCapturedSq.set(this._histCapturedSq.subarray(0, end));
+            p._histCapturedPiece.set(this._histCapturedPiece.subarray(0, end));
+        }
         return p;
     }
 }
@@ -488,10 +499,10 @@ class SearchPosition extends BitBoard {
         this.sideToMove ^= 1;
     }
 
-    isRepetition() {
+    isRepetition(occurrences = 2) {
         const end = Math.max(0, this._historyPly - this.reversiblePly);
         for (let i = this._historyPly - 2; i >= end; i -= 2)
-            if (this._histKey[i] === this.key && this._histKeyHi[i] === this.keyHi) return true;
+            if (this._histKey[i] === this.key && this._histKeyHi[i] === this.keyHi && --occurrences <= 1) return true;
         return false;
     }
 
