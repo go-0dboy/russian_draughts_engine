@@ -53,7 +53,7 @@ function load(){
     return data;
 }
 function worker(){
-    const data=load(),engine=new Engine({book:false,hashMb:4,tablebaseFile:'tablebases/endgames-large/tablebases.json'});
+    const data=load(),engine=new Engine({book:false,hashMb:4,tablebaseFile:'tablebases/endgames-compact/tablebases.json'});
     assert.equal(engine.tablebase?.maxPieces,4);
     let current;
     parentPort.on('message',({file,part,kind,start,end,depth})=>{
@@ -72,7 +72,7 @@ function worker(){
 async function main(){
     const smoke=process.argv.includes('--smoke'),data=load(),models=singles();
     const files=[...fs.readdirSync('.').filter(f=>f.endsWith('.js')).sort(),'tools/weight-campaign.js',
-        'tools/mixed-tune.js','config/search-config.json','tablebases/endgames-large/tablebases.json',src+'/manifest.json'];
+        'tools/mixed-tune.js','config/search-config.json','tablebases/endgames-compact/tablebases.json',src+'/manifest.json'];
     const id=digest([smoke,process.version,base,files.map(sha256)]);
     const root='reports/weights-'+id.slice(0,16);
     fs.mkdirSync(root,{recursive:true});

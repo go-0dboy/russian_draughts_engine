@@ -10,7 +10,7 @@
 - поиск v4 с отдельными настройками LMR для анализа по глубине и по времени;
 - runtime NNUE v1/v2 и quantized q1/q2, включая dual side-relative accumulator;
 - persistent root-work-stealing pool (публикуется протоколом только после gate);
-- точную WDL/DTM-базу окончаний и поддержку локальных/HTTP шардов 4+ фигур;
+- компактную WDL/DTM-базу 1–4 фигур и поддержку локальных и HTTP-каталогов большей ёмкости;
 - опциональные book, classical/NNUE EvalFile, tablebase и worker threads — только после release gates;
 - интерактивную игру в терминале с накопительной записью завершённых партий в PDN 3.0.
 

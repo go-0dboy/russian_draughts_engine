@@ -21,12 +21,12 @@ test('release copies a verified tablebase set and rewrites shard paths', t => {
     t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
     const sourceDir = path.join(directory, 'source'), output = path.join(directory, 'release');
     fs.mkdirSync(sourceDir, { recursive: true });
-    const shardFile = path.join(sourceDir, 'four.jstb2'); fs.writeFileSync(shardFile, 'dense tablebase');
+    const shardFile = path.join(sourceDir, 'four.jstb3'); fs.writeFileSync(shardFile, 'compact tablebase');
     const shardHash = crypto.createHash('sha256').update(fs.readFileSync(shardFile)).digest('hex');
     const manifestFile = path.join(sourceDir, 'tablebases.json');
     fs.writeFileSync(manifestFile, JSON.stringify({ format: 'js-russian-draughts-tablebase-set-v2',
         version: 2, rules: 'russian-draughts', rulesRevision: 2, reversiblePlyLimit: 30,
-        maxPieces: 4, shards: [{ format: 'dense-v2', pieces: 4, file: 'four.jstb2',
+        maxPieces: 4, shards: [{ format: 'compact-v3', pieces: 4, file: 'four.jstb3',
             bytes: fs.statSync(shardFile).size, sha256: shardHash }] }));
     const manifestHash = crypto.createHash('sha256').update(fs.readFileSync(manifestFile)).digest('hex');
     const gate = copyTablebaseAsset({ enabled: true, kind: 'set-v2', file: manifestFile,
@@ -35,8 +35,13 @@ test('release copies a verified tablebase set and rewrites shard paths', t => {
     const released = JSON.parse(fs.readFileSync(path.join(output, gate.file), 'utf8'));
     assert.equal(gate.sha256, crypto.createHash('sha256').update(fs.readFileSync(path.join(output, gate.file))).digest('hex'));
     assert.notEqual(gate.sha256, manifestHash);
-    assert.equal(released.shards[0].file, 'tablebases/00-four.jstb2');
-    assert.equal(fs.readFileSync(path.join(output, 'assets', released.shards[0].file), 'utf8'), 'dense tablebase');
+    assert.equal(released.shards[0].file, 'tablebases/00-four.jstb3');
+    assert.equal(fs.readFileSync(path.join(output, 'assets', released.shards[0].file), 'utf8'), 'compact tablebase');
+    const legacy = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+    legacy.shards[0].format = 'dense-v2';
+    fs.writeFileSync(manifestFile, JSON.stringify(legacy));
+    assert.throws(() => copyTablebaseAsset({ enabled: true, kind: 'set-v2', file: manifestFile }, output),
+        /compact-v3/);
 });
 
 test('runtime whitelist excludes development artifacts', () => {

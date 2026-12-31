@@ -8,7 +8,7 @@ const { TablebaseSet } = require('../tablebase-set');
 const { sha256 } = require('./sprt-match');
 
 const corpus = 'data/pdn/russian2012.pdn';
-const manifest = 'tablebases/endgames-large/tablebases.json';
+const manifest = 'tablebases/endgames-compact/tablebases.json';
 
 function moves(p) {
     const list = new MoveList();

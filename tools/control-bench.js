@@ -6,7 +6,7 @@ const depth=Number(process.argv[2]||8);
 assert.ok(Number.isInteger(depth)&&depth>0&&depth<=64);
 for(const enabled of [false,true]){
     const e=new Engine({book:false,hashMb:4,searchOptions:{profile:'timed'},
-        ...(enabled?{tablebaseFile:'tablebases/endgames-large/tablebases.json'}:{tablebase:false})});
+        ...(enabled?{tablebaseFile:'tablebases/endgames-compact/tablebases.json'}:{tablebase:false})});
     if(enabled) assert.equal(e.tablebase.maxPieces,4);
     const groups={};
     for(const x of cases){

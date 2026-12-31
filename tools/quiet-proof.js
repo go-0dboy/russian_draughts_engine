@@ -37,7 +37,7 @@ function prove(fen, tb) {
 }
 
 if (require.main === module) {
-    const tb = TablebaseSet.load('tablebases/endgames-large/tablebases.json');
+    const tb = TablebaseSet.load('tablebases/endgames-compact/tablebases.json');
     try {
         for (const x of require('../test/quiet-combinations.json').cases.filter(x => x.split === 'dev'))
             console.log(x.gameId, JSON.stringify(prove(x.fen, tb)));

@@ -8,7 +8,7 @@ for (const item of require('../test/selective-review.json')) {
     const game = require(dir + 'pair-' + String(item.pair).padStart(6,'0') + '.json').pair.games[1];
     for (const freshBounds of [false,true]) {
         const e = new Engine({ book: false, hashMb: 32, searchOptions: { freshBounds },
-            evalFile: 'models/eval-strategic-domain-v1.json', tablebaseFile: 'tablebases/endgames-large/tablebases.json' });
+            evalFile: 'models/eval-strategic-domain-v1.json', tablebaseFile: 'tablebases/endgames-compact/tablebases.json' });
         e.setPosition(game.opening);
         let nodes = 0;
         for (const [i,m] of game.moves.slice(0,item.ply).entries()) {

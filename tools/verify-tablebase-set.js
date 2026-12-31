@@ -6,14 +6,16 @@ const { BitBoard, popcount, WHITE_PROMOTION_BB, BLACK_PROMOTION_BB } = require('
 const { MoveList, generateAllMoves, applyMove, undoMove } = require('../movegen.js');
 const { EndgameTablebase, RULES_REVISION } = require('../tablebase.js');
 const { verifyTablebase } = require('./verify-tablebase.js');
-const { TablebaseSet, DenseTablebaseShard, STATE_INVALID, STATE_LOSS,
-    STATE_WIN, DTM_UNKNOWN, decodeSlot, sha256FileSync, parseManifest } = require('../tablebase-set.js');
+const { TablebaseSet, DenseTablebaseShard, CompactTablebaseShard, COMPACT_FORMAT, STATE_INVALID, STATE_LOSS,
+    STATE_WIN, DTM_UNKNOWN, denseSlotCount, wdlToCode, decodeSlot, sha256FileSync, parseManifest } =
+    require('../tablebase-set.js');
 
 function verifyDenseShard(shard, catalog, expected = {}) {
-    const { header, records, pieceCount } = shard;
+    const { records, pieceCount } = shard;
+    const slots = denseSlotCount(pieceCount);
     const board = new BitBoard(), list = new MoveList(), squares = new Uint8Array(pieceCount);
     let positions = 0, edges = 0, wins = 0, draws = 0, losses = 0, maxDtm = 0;
-    for (let slot = 0; slot < header.slots; slot++) {
+    for (let slot = 0; slot < slots; slot++) {
         const decoded = decodeSlot(slot, pieceCount, squares), b = board.b; b.fill(0);
         let assignment = decoded.assignment;
         for (let i = 0; i < pieceCount; i++) {
@@ -21,7 +23,12 @@ function verifyDenseShard(shard, catalog, expected = {}) {
             b[type] = (b[type] | ((1 << squares[i]) >>> 0)) >>> 0;
         }
         const validBoard = (b[0] & WHITE_PROMOTION_BB) === 0 && (b[2] & BLACK_PROMOTION_BB) === 0;
-        const code = records.getCode(slot), dtm = records.getDtm(slot);
+        const side = decoded.side;
+        board.sideToMove = side;
+        board.pieceTotal = pieceCount;
+        const hit = records ? null : shard.probe(board);
+        const code = records ? records.getCode(slot) : hit ? wdlToCode(hit.wdl) : STATE_INVALID;
+        const dtm = records ? records.getDtm(slot) : hit?.dtm ?? 0;
         if (!validBoard) {
             if (code !== STATE_INVALID) throw new Error(`Invalid board has data at ${pieceCount}:${slot}`);
             continue;
@@ -29,7 +36,6 @@ function verifyDenseShard(shard, catalog, expected = {}) {
         if (code < STATE_LOSS || code > STATE_WIN || dtm === DTM_UNKNOWN)
             throw new Error(`Unresolved valid state at ${pieceCount}:${slot}`);
         positions++; maxDtm = Math.max(maxDtm, dtm);
-        const side = decoded.side;
         generateAllMoves(board, side, list); edges += list.count;
         let lossChildren = 0, drawChildren = 0, winChildren = 0;
         let minLossDtm = DTM_UNKNOWN, maxWinDtm = 0;
@@ -56,7 +62,7 @@ function verifyDenseShard(shard, catalog, expected = {}) {
             if (lossChildren || !drawChildren || dtm !== 0) throw new Error(`Invalid DRAW at ${pieceCount}:${slot}`);
         }
     }
-    const result = { pieceCount, slots: header.slots, positions, edges, wins, draws, losses, maxDtm };
+    const result = { pieceCount, slots, positions, edges, wins, draws, losses, maxDtm };
     for (const key of ['slots', 'positions', 'edges', 'wins', 'draws', 'losses', 'maxDtm'])
         if (expected[key] !== undefined && expected[key] !== result[key])
             throw new Error(`Manifest ${key} mismatch for ${pieceCount}-piece shard`);
@@ -88,10 +94,12 @@ function verifySet(filename, options = {}) {
                 shardReports.push({ format: entry.format, file: entry.file, sha256,
                     bytes: fs.statSync(shardFile).size, ...stats });
                 totalPositions += stats.positions; totalEdges += stats.edges;
-            } else if (entry.format === 'dense-v2') {
-                const provider = DenseTablebaseShard.load(shardFile, { mode: 'paged',
+            } else if (entry.format === 'dense-v2' || entry.format === COMPACT_FORMAT) {
+                const Shard = entry.format === COMPACT_FORMAT ? CompactTablebaseShard : DenseTablebaseShard;
+                const provider = Shard.load(shardFile, { mode: 'paged',
                     cacheMb: options.cacheMb || 256, pageKb: options.pageKb || 1024 });
                 catalog.add(provider, entry.pieces, entry.pieces);
+                if (provider.pieceCount !== entry.pieces) throw new Error(`Piece count mismatch: ${entry.file}`);
                 const stats = verifyDenseShard(provider, catalog, entry);
                 shardReports.push({ format: entry.format, file: entry.file, sha256,
                     bytes: fs.statSync(shardFile).size, ...stats });
@@ -106,7 +114,7 @@ function verifySet(filename, options = {}) {
 }
 
 function main() {
-    const filename = process.argv[2] || 'tablebases/endgames-large/tablebases.json';
+    const filename = process.argv[2] || 'tablebases/endgames-compact/tablebases.json';
     const reportFile = process.argv[3] || path.resolve(path.dirname(filename), 'tablebases.verify.json');
     const started = performance.now(), report = verifySet(filename);
     report.seconds = (performance.now() - started) / 1000;

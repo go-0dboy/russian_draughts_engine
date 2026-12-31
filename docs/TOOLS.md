@@ -85,7 +85,7 @@ node dist/russian-draughts-engine/verify-release.js
 ```bash
 npm run play -- --color black --time-ms 1000 --name Player
 npm run play -- --color white --depth 10 --no-book
-npm run play -- --tablebase tablebases/endgames-3.jstb --tablebase-cache-mb 256
+npm run play -- --tablebase tablebases/endgames-compact/tablebases.json --tablebase-cache-mb 256
 ```
 
 Доступны `--color`, `--depth` или `--time-ms`, `--games`, `--name`, `--hash`,

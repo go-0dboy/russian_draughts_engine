@@ -21,7 +21,7 @@ function parseArgs(argv) {
     const options = { pdn: 'data/pdn/russian2012.pdn', outputDir: 'data/training/deep-corpus-v1',
         depth: 14, workers: Math.max(1, os.availableParallelism() - 1), taskPositions: 5000,
         evalFile: 'models/eval-strategic-domain-v1.json',
-        tablebase: 'tablebases/endgames-large/tablebases.json', tablebaseCacheMb: 128,
+        tablebase: 'tablebases/endgames-compact/tablebases.json', tablebaseCacheMb: 128,
         profiles: 'config/search-profiles.json', profile: 'analysis', hashMb: 64,
         minPly: 0, maxPly: 0, plyStride: 1, validationModulo: 10, validationFold: 0,
         wdlWeight: 0.2, prepareOnly: false, analyseOnly: false, merge: false,

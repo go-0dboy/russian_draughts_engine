@@ -7,7 +7,7 @@ const { moves, key } = require('./promotion-suite');
 const { sha256 } = require('./sprt-match');
 
 const evalFile = 'models/eval-strategic-domain-v1.json';
-const tablebaseFile = 'tablebases/endgames-large/tablebases.json';
+const tablebaseFile = 'tablebases/endgames-compact/tablebases.json';
 const dir = 'reports/quiet-scan-v1';
 const pool = 'reports/quiet-pool.json';
 const suite = 'test/quiet-combinations.json';

@@ -51,7 +51,7 @@ node tools/deep-corpus-targets.js \
   --workers 6 \
   --task-positions 5000 \
   --eval models/eval-strategic-domain-v1.json \
-  --tablebase tablebases/endgames-large/tablebases.json \
+  --tablebase tablebases/endgames-compact/tablebases.json \
   --tablebase-cache-mb 128 \
   --profile analysis \
   --hash-mb 64 \

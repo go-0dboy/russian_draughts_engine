@@ -8,7 +8,7 @@ const { move64ToString } = require('../movegen');
 const { sha256 } = require('./sprt-match');
 
 const evalFile = 'models/eval-strategic-domain-v1.json';
-const tablebaseFile = 'tablebases/endgames-large/tablebases.json';
+const tablebaseFile = 'tablebases/endgames-compact/tablebases.json';
 // Simulate the timed policy with no clock cutoff, keeping depth comparable.
 const timed = { maxExtensions: 0, lmrMinDepth: config.timedLmrMinDepth,
     lmrMoveIndex: config.timedLmrMoveIndex };

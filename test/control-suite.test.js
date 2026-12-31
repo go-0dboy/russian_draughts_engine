@@ -1,14 +1,13 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
 const {parsePosition}=require('../notation');
 const {moves,key}=require('../tools/promotion-suite');
 const {quotas}=require('../tools/control-suite');
 const {sha256}=require('../tools/sprt-match');
 const {TablebaseSet}=require('../tablebase-set');
 const data=require('./control-v1.json');
-const manifest='tablebases/endgames-large/tablebases.json';
+const manifest='tablebases/endgames-compact/tablebases.json';
 test('control v1 is frozen, unique under rotation and balanced',()=>{
     assert.equal(sha256('test/control-v1.json'),'54439bf3307c124152ddc30c14a8767f5e068e9d7c26144e0a320c5be3d08bf7');
     assert.equal(new Set(data.cases.map(x=>key(x.fen))).size,340);
@@ -23,11 +22,9 @@ test('control v1 is frozen, unique under rotation and balanced',()=>{
         else assert.ok(x.lines.some(m=>m.wdl!==x.wdl));
     }
 });
-test('control v1 verifies every labelled move and five-piece transitions',{
-    skip:!fs.existsSync(manifest)||require('../'+manifest).shards.some(x=>!fs.existsSync('tablebases/endgames-large/'+x.file))
-},()=>{
-    assert.equal(sha256(manifest),data.manifest);
-    const tb=TablebaseSet.load(manifest);
+test('control v1 verifies every labelled move and five-piece transitions',()=>{
+    assert.equal(require('../'+manifest).sourceManifestSha256 || sha256(manifest),data.manifest);
+    const tb=TablebaseSet.load(manifest,{verify:true});
     let count=0,four=0;
     try{
         for(const x of data.cases){

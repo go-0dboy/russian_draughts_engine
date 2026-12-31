@@ -9,7 +9,7 @@ const { TablebaseSet } = require('../tablebase-set');
 const { moves, after } = require('./promotion-suite');
 const { sha256 } = require('./sprt-match');
 const base = require('../models/eval-strategic-domain-v1.json');
-const manifest = 'tablebases/endgames-large/tablebases.json';
+const manifest = 'tablebases/endgames-compact/tablebases.json';
 const suite = require('../test/promotions.json');
 const cases = suite.cases.filter(x => x.split === 'dev');
 const stability = require('../test/quiet-stability.json');

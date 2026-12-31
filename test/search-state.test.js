@@ -47,7 +47,7 @@ test('interrupted search returns the last complete move and preserves the board'
 });
 
 test('quiet lone king draw shortcut agrees with all two-king tablebase positions', t => {
-    const file = 'tablebases/endgames-2.jstb';
+    const file = 'tablebases/endgames-compact/endgames-2.jstb3';
     if (!require('node:fs').existsSync(file)) return t.skip('Two-piece tablebase absent');
     const tb = require('../tablebase-set').TablebaseSet.load(file);
     const names = require('../types').SQUARE_NAMES;

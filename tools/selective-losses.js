@@ -55,7 +55,7 @@ function extract(early = false) {
 
 function search(item, profile, move) {
     const e = new Engine({ hashMb: 4, book: false, evalFile: 'models/eval-strategic-domain-v1.json',
-        tablebaseFile: 'tablebases/endgames-large/tablebases.json',
+        tablebaseFile: 'tablebases/endgames-compact/tablebases.json',
         searchOptions: profile === 'baseline' ? {} : { [profile]: true } });
     e.setPosition(item.opening);
     for (const [lo,hi] of item.prefix) e.position.doMove64(lo,hi);

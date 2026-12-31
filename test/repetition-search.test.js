@@ -7,7 +7,7 @@ const {ParallelSearcher}=require('../parallel');
 const start='B:WKb8,Ke7:BKc1,Kh2';
 const prefix=['h2-g1','b8-a7','g1-h2'];
 const cycle=[...prefix,'a7-b8'];
-const tablebaseFile='tablebases/endgames-large/tablebases.json';
+const tablebaseFile='tablebases/endgames-compact/tablebases.json';
 
 for(const tb of [false,true]) test('second occurrence is a loss, third is a draw, tables='+tb,()=>{
     const e=new Engine({book:false,hashMb:2,...(tb?{tablebaseFile}:{tablebase:false})});

@@ -10,7 +10,7 @@ const { sha256 } = require('./sprt-match');
 const original = require('../test/promotions.json');
 
 const corpus = 'data/pdn/russian2012.pdn';
-const manifest = 'tablebases/endgames-large/tablebases.json';
+const manifest = 'tablebases/endgames-compact/tablebases.json';
 
 // Each edge removes material. Reject the entire root if any leaf is unknown.
 function solve(p, tb) {
@@ -43,7 +43,9 @@ function classify(p, tb) {
 }
 
 async function build() {
-    if (sha256(corpus) !== original.pdnSha256 || sha256(manifest) !== original.manifestSha256)
+    if (sha256(corpus) !== original.pdnSha256 || ![
+        sha256(manifest), JSON.parse(fs.readFileSync(manifest, 'utf8')).sourceManifestSha256
+    ].includes(original.manifestSha256))
         throw Error('Expected the original promotion corpus and tablebase manifest');
     const tb = TablebaseSet.load(manifest);
     const games = new Set(original.cases.map(x => x.gameId));

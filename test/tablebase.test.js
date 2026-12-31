@@ -5,7 +5,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { EndgameTablebase } = require('../tablebase.js');
 const { parsePosition } = require('../notation.js');
 const { Searcher } = require('../search.js');
 const { move64ToString } = require('../movegen.js');
@@ -17,8 +16,9 @@ const { TablebaseSet, denseSlotCount, rankSquares, unrankSquares,
 const { buildDenseShard, parseArgs: parseLargeArgs,
     estimateDenseSet } = require('../tools/build-tablebase-set.js');
 const { verifySet } = require('../tools/verify-tablebase-set.js');
+const { packSet } = require('../tools/pack-tablebases.js');
 
-const filename = path.join(__dirname, '..', 'tablebases', 'endgames-3.jstb');
+const filename = path.join(__dirname, '..', 'tablebases', 'endgames-compact', 'tablebases.json');
 
 test('retrograde builder is deterministic on the one-piece state space', () => {
     const first = buildTablebase(1), second = buildTablebase(1);
@@ -28,34 +28,39 @@ test('retrograde builder is deterministic on the one-piece state space', () => {
         edges: 658, wins: 120, draws: 0, losses: 120, maxDtm: 1 });
 });
 
-test('three-piece tablebase is complete and satisfies every WDL/DTM edge', () => {
-    const tablebase = EndgameTablebase.load(filename);
-    const report = verifyTablebase(tablebase.data);
-    assert.deepEqual(report, { maxPieces: 3, positions: 536632, edges: 3275846,
-        wins: 206328, draws: 193302, losses: 137002, maxDtm: 25 });
+test('bundled compact tablebase matches the exhaustive verification report', () => {
+    const catalog = JSON.parse(fs.readFileSync(filename, 'utf8'));
+    const report = require('../tablebases/endgames-compact/tablebases.verify.json');
+    assert.equal(report.manifestSha256, sha256FileSync(filename));
+    assert.equal(report.maxPieces, 4);
+    assert.equal(report.positions, 14722180);
+    assert.equal(report.edges, 97047626);
+    assert.deepEqual(catalog.shards.map(shard => shard.sha256), report.shards.map(shard => shard.sha256));
+    TablebaseSet.load(filename, { verify: true }).close();
 });
 
 test('tablebase probes wins, losses and theoretical draws', () => {
-    const tablebase = EndgameTablebase.load(filename);
+    const tablebase = TablebaseSet.load(filename, { maxPieces: 3 });
     const { wdl, dtm, pieces } = tablebase.probe(parsePosition('W:Wc3:Bb4'));
     assert.deepEqual({ wdl, dtm, pieces }, { wdl: 1, dtm: 1, pieces: 2 });
     assert.equal(tablebase.probe(parsePosition('W:WKc3:BKa7')).wdl, 0);
     assert.equal(tablebase.probe(parsePosition('B:Wc3:B')).wdl, -1);
     assert.equal(tablebase.probe(parsePosition('W:Wc3,e3:Bb4,d6')), null);
+    tablebase.close();
 });
 
 test('search uses tablebase and respects the 15-move safety bound', () => {
-    const tablebase = EndgameTablebase.load(filename);
+    const tablebase = TablebaseSet.load(filename);
     const position = parsePosition('W:Wc3:Bb4');
-    const probe = tablebase.probe(position);
-    assert.ok(tablebase.scoreAt(probe.index, position) > 0);
+    assert.ok(tablebase.probeScore(position).score > 0);
     position.reversiblePly = 30;
-    assert.equal(tablebase.scoreAt(probe.index, position), null);
+    assert.equal(tablebase.probeScore(position), null);
     position.reversiblePly = 0;
     const result = new Searcher(1, undefined, { tablebase }).search(position, { depth: 1 });
     assert.equal(move64ToString(result.moveLo, result.moveHi), 'c3xa5');
     assert.equal(result.score, 99999);
     assert.ok(result.tbHits > 0);
+    tablebase.close();
 });
 
 test('dense index ranks positions bijectively through six pieces', () => {
@@ -120,6 +125,21 @@ test('dense shard can be loaded from a local or remote manifest', async t => {
     chained.close();
     local.close();
 
+    const packed = packSet(twoManifestFile, path.join(directory, 'packed'));
+    assert.equal(verifySet(packed.manifest).edges, verifySet(twoManifestFile).edges);
+    const dense = TablebaseSet.load(twoManifestFile);
+    for (const mode of ['memory', 'paged']) {
+        const compact = TablebaseSet.load(packed.manifest, { mode, verify: true });
+        for (const fen of ['W:Wc3:Bb4', 'B:Wg5:Bf6', 'W:WKc3:BKa7', 'B:Wc3:B']) {
+            const position = parsePosition(fen);
+            const { wdl, dtm, pieces } = dense.probe(position);
+            assert.deepEqual({ ...compact.probe(position), index: undefined },
+                { wdl, dtm, pieces, index: undefined });
+        }
+        compact.close();
+    }
+    dense.close();
+
     const realFetch = globalThis.fetch;
     let servedManifest = manifest;
     let observedRange = '';
@@ -157,4 +177,17 @@ test('dense shard can be loaded from a local or remote manifest', async t => {
         'https://tablebases.example/tablebases.json',
         { cacheDir: path.join(directory, 'cache-bad'), manifestSha256: '0'.repeat(64) }),
     /SHA-256 mismatch/);
+    servedManifest = JSON.parse(fs.readFileSync(packed.manifest, 'utf8'));
+    globalThis.fetch = async url => url.endsWith('/tablebases.json')
+        ? new Response(JSON.stringify(servedManifest))
+        : new Response(fs.readFileSync(path.join(path.dirname(packed.manifest), path.basename(url))));
+    const compactRemote = await TablebaseSet.open('https://tablebases.example/tablebases.json', {
+        cacheDir: path.join(directory, 'packed-cache'), mode: 'paged',
+    });
+    assert.equal(compactRemote.probe(parsePosition('B:Wg5:Bf6')).dtm, 1);
+    const cachedManifest = compactRemote.source;
+    compactRemote.close();
+    const reloaded = TablebaseSet.load(cachedManifest, { verify: true });
+    assert.equal(reloaded.probe(parsePosition('W:Wc3:Bb4')).wdl, 1);
+    reloaded.close();
 });

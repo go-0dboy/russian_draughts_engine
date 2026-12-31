@@ -18,8 +18,8 @@ const {
 const BUILDER_ID = 'dense-retrograde-v3';
 
 function parseArgs(argv) {
-    const options = { maxPieces: 4, output: 'tablebases/endgames-large',
-        base: 'tablebases/endgames-3.jstb', cacheMb: 512, pageKb: 1024,
+    const options = { maxPieces: 4, output: 'tablebases/legacy-storage/endgames-large',
+        base: 'tablebases/legacy-storage/endgames-3.jstb', cacheMb: 512, pageKb: 1024,
         workers: 1, resume: true, force: false };
     for (let i = 0; i < argv.length; i++) {
         const key = argv[i];

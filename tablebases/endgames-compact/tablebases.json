@@ -1,0 +1,43 @@
+{
+  "format": "js-russian-draughts-tablebase-set-v2",
+  "version": 2,
+  "rules": "russian-draughts",
+  "rulesRevision": 2,
+  "reversiblePlyLimit": 30,
+  "maxPieces": 4,
+  "sourceManifestSha256": "b421f546b902e6ab34405ae5e3d8ef83e02f8d172e0f8d92ce750e658831efda",
+  "shards": [
+    {
+      "format": "compact-v3",
+      "pieces": 1,
+      "file": "endgames-1.jstb3",
+      "bytes": 94,
+      "sha256": "d88946f850678844aa50f86ba1ec43c0d0c9549081801b1a759f8897706e51f0",
+      "sourceSha256": "44126f13b39c5a9109b6e982add20d99467e2583710dea551c55d662d45dfecd"
+    },
+    {
+      "format": "compact-v3",
+      "pieces": 2,
+      "file": "endgames-2.jstb3",
+      "bytes": 1263,
+      "sha256": "b3aa75c65d23f8284e8240a3e424acafc6afd728ff30824dda30766de8d7b5a5",
+      "sourceSha256": "44126f13b39c5a9109b6e982add20d99467e2583710dea551c55d662d45dfecd"
+    },
+    {
+      "format": "compact-v3",
+      "pieces": 3,
+      "file": "endgames-3.jstb3",
+      "bytes": 45418,
+      "sha256": "54e62b042705ee524efc2dc892b5acc9eb8d8db48792d27ef5b9056bb288b90c",
+      "sourceSha256": "44126f13b39c5a9109b6e982add20d99467e2583710dea551c55d662d45dfecd"
+    },
+    {
+      "format": "compact-v3",
+      "pieces": 4,
+      "file": "endgames-4.jstb3",
+      "bytes": 1924842,
+      "sha256": "1c97b6173849b981d920ccbde7c877d20dd3df05d2bbe932b5d57bf17ae69d79",
+      "sourceSha256": "dcd0f1a5c32bffffe66e1a4d8a1244645e9348b1453addd52a53c5ed898315f5"
+    }
+  ]
+}

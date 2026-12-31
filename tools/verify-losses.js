@@ -17,7 +17,7 @@ function main() {
     const depth=Number(process.argv[3] || 18);
     assert.ok(Number.isInteger(depth) && depth>input.depth && depth<=64);
     const engine=new Engine({book:false,hashMb:16,evalFile:input.model,
-        tablebaseFile:'tablebases/endgames-large/tablebases.json'});
+        tablebaseFile:'tablebases/endgames-compact/tablebases.json'});
     assert.equal(engine.tablebase?.maxPieces,4);
     const results=[];
     for (const x of input.results.filter(promising)) {

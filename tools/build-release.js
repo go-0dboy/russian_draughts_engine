@@ -5,7 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { loadReleaseGates } = require('../release-gates.js');
-const { parseManifest } = require('../tablebase-set.js');
+const { COMPACT_FORMAT, parseManifest } = require('../tablebase-set.js');
 
 const projectRoot = path.resolve(__dirname, '..');
 const distRoot = path.join(projectRoot, 'dist');
@@ -51,7 +51,7 @@ function copyGatedAsset(gate, kind, output) {
     if (!fs.statSync(source).isFile()) throw new Error(`${kind} gate points to a non-file: ${source}`);
     if (gate.sha256 && hashFile(source).sha256 !== gate.sha256)
         throw new Error(`${kind} gate SHA-256 does not match: ${source}`);
-    const filename = kind === 'book' ? 'book.json' : kind === 'eval' ? 'eval.json' : 'endgames.jstb';
+    const filename = kind === 'book' ? 'book.json' : 'eval.json';
     const relative = path.posix.join('assets', filename);
     copy(source, path.join(output, relative));
     return { ...gate, file: relative };
@@ -62,8 +62,10 @@ function copyTablebaseAsset(gate, output) {
     const source = path.isAbsolute(gate.file) ? gate.file : path.resolve(projectRoot, gate.file);
     if (gate.sha256 && hashFile(source).sha256 !== gate.sha256)
         throw new Error(`tablebase gate SHA-256 does not match: ${source}`);
-    if (gate.kind !== 'set-v2') return copyGatedAsset(gate, 'tablebase', output);
+    if (gate.kind !== 'set-v2') throw new Error('Release tablebases require a compact catalog');
     const manifest = parseManifest(JSON.parse(fs.readFileSync(source, 'utf8')), source);
+    if (manifest.shards.some(shard => shard.format !== COMPACT_FORMAT))
+        throw new Error('Release tablebases require compact-v3 shards. Convert the source catalog first.');
     const shards = manifest.shards.map((shard, index) => {
         const shardSource = path.resolve(path.dirname(source), shard.file);
         const sourceHash = hashFile(shardSource);

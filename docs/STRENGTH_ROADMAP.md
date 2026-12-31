@@ -258,7 +258,7 @@ NNUE остановлена по стоимости (82,66% при пороге 
 2. `models/eval-strategic-domain-v1.json` через gate — 32 PSQT-значения,
    tempo, масштаб равнодамочных окончаний и 13 стратегических весов;
 3. `books/book-extended-candidate.json` — только дебютное упорядочивание/выбор;
-4. `tablebases/endgames-large/tablebases.json` — точные позиции до 4 фигур.
+4. `tablebases/endgames-compact/tablebases.json` — точные позиции до 4 фигур.
 
 Точный снимок с путями и SHA-256 всегда показывает команда:
 

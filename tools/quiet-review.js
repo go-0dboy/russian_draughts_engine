@@ -5,7 +5,7 @@ const { moves } = require('./promotion-suite');
 const { sha256 } = require('./sprt-match');
 const report = JSON.parse(fs.readFileSync('reports/quiet-bench.json', 'utf8'));
 const evalFile = 'models/eval-strategic-domain-v1.json';
-const tablebaseFile = 'tablebases/endgames-large/tablebases.json';
+const tablebaseFile = 'tablebases/endgames-compact/tablebases.json';
 if (report.suite !== sha256('test/quiet-combinations.json') || report.eval !== sha256(evalFile)
     || report.bases !== sha256(tablebaseFile) || report.search !== sha256('config/search-config.json'))
     throw Error('Run quiet:bench with the current files first');

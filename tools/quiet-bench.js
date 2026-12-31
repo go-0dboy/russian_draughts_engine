@@ -4,7 +4,7 @@ const { Engine } = require('../engine');
 const { sha256 } = require('./sprt-match');
 const suite = require('../test/quiet-combinations.json');
 const evalFile = 'models/eval-strategic-domain-v1.json';
-const tablebaseFile = 'tablebases/endgames-large/tablebases.json';
+const tablebaseFile = 'tablebases/endgames-compact/tablebases.json';
 
 function search(fen, timeMs) {
     const engine = new Engine({ hashMb: 16, book: false, evalFile, tablebaseFile });

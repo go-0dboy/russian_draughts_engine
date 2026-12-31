@@ -15,8 +15,8 @@
   },
   "tablebase": {
     "enabled": true,
-    "file": "tablebases/endgames-large/tablebases.json",
-    "sha256": "b421f546b902e6ab34405ae5e3d8ef83e02f8d172e0f8d92ce750e658831efda",
+    "file": "tablebases/endgames-compact/tablebases.json",
+    "sha256": "80273cf22a0ca1fb27eee281fa7953694c1cf7b2bfa59f8e613b7ce261bb2402",
     "kind": "set-v2",
     "maxPieces": 4,
     "gate": "exhaustive WDL/DTM verification through 4 pieces: 14722180 positions, 97047626 edges"

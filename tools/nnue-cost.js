@@ -12,7 +12,7 @@ const {NnueEvaluator,NnuePosition}=require('../nnue');
 const source='models/nnue/nnue-candidate-v2-2.json';
 const base='models/eval-strategic-domain-v1.json';
 const sampleFile='docs/evidence/4-2-input.json';
-const tb='tablebases/endgames-large/tablebases.json';
+const tb='tablebases/endgames-compact/tablebases.json';
 const read=f=>JSON.parse(fs.readFileSync(f));
 const makeModel=()=>quantize(read(source),4096,4096,source);
 
@@ -102,7 +102,7 @@ function main(round){
     assert.equal(model.hidden,32);
     const files=[...fs.readdirSync('.').filter(f=>f.endsWith('.js')).sort(),sampleFile,source,base,
         'tools/nnue-cost.js','tools/quantize-nnue.js','config/search-config.json','test/control-v1.json',
-        'test/tactical.json',tb,'tablebases/endgames-3.jstb','tablebases/endgames-large/endgames-4.jstb2'];
+        'test/tactical.json',tb,'tablebases/endgames-compact/endgames-3.jstb3','tablebases/endgames-compact/endgames-4.jstb3'];
     const identity=()=>({cpu:os.cpus()[0].model,arch:process.arch,platform:process.platform,node:process.version,
         model:sha256(dir+'/q32.json'),hashes:Object.fromEntries(files.map(f=>[f,sha256(f)]))});
     const input=identity();

@@ -5,6 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { pipeline } = require('node:stream/promises');
 const { Readable } = require('node:stream');
+const { inflateRawSync } = require('node:zlib');
 const { popcount, lsb } = require('./bitboard.js');
 const { VALUE_MATE } = require('./types.js');
 const { EndgameTablebase, REVERSIBLE_PLY_LIMIT, VALUE_TABLEBASE,
@@ -23,6 +24,9 @@ const STATE_LOSS = 2;
 const STATE_DRAW = 3;
 const STATE_WIN = 4;
 const DTM_UNKNOWN = 0xFFFF;
+const COMPACT_MAGIC = 'JSTBC301';
+const COMPACT_FORMAT = 'compact-v3';
+const COMPACT_HEADER_SIZE = 64;
 
 function readExactly(fd, buffer, position) {
     let offset = 0;
@@ -110,6 +114,14 @@ function encodePosition(position, expectedPieces = positionPieceCount(position),
         index++;
     }
     return slotFromParts(rankSquares(scratch, expectedPieces), assignment, position.sideToMove, expectedPieces);
+}
+
+function reverseBits(value) {
+    value = ((value & 0x55555555) << 1) | ((value >>> 1) & 0x55555555);
+    value = ((value & 0x33333333) << 2) | ((value >>> 2) & 0x33333333);
+    value = ((value & 0x0F0F0F0F) << 4) | ((value >>> 4) & 0x0F0F0F0F);
+    value = ((value & 0x00FF00FF) << 8) | ((value >>> 8) & 0x00FF00FF);
+    return ((value << 16) | (value >>> 16)) >>> 0;
 }
 
 function codeToWdl(code) {
@@ -291,6 +303,127 @@ class DenseTablebaseShard {
     close() { this.records.close(); }
 }
 
+class CompactTablebaseShard extends DenseTablebaseShard {
+    constructor(filename, options) {
+        const fd = fs.openSync(filename, 'r');
+        try {
+            const bytes = fs.fstatSync(fd).size;
+            const header = Buffer.alloc(COMPACT_HEADER_SIZE);
+            readExactly(fd, header, 0);
+            const pieceCount = header.readUInt32LE(12);
+            const width = header.readUInt32LE(16);
+            const blockSlots = header.readUInt32LE(20);
+            const slots = Number(header.readBigUInt64LE(24));
+            const blocks = Math.ceil(slots / blockSlots);
+            if (header.toString('ascii', 0, 8) !== COMPACT_MAGIC || header.readUInt32LE(8) !== 3
+                || pieceCount < 1 || pieceCount > 32 || slots !== denseSlotCount(pieceCount) / 2
+                || ![1, 3].includes(width) || blockSlots !== 65536
+                || header.readUInt32LE(32) !== RULES_REVISION
+                || header.readUInt32LE(36) !== REVERSIBLE_PLY_LIMIT)
+                throw new Error(`Invalid compact tablebase header: ${filename}`);
+            const indexBytes = (blocks + 1) * 8;
+            if (COMPACT_HEADER_SIZE + indexBytes > bytes) throw new Error('Truncated compact tablebase index');
+            const index = Buffer.alloc(indexBytes);
+            readExactly(fd, index, COMPACT_HEADER_SIZE);
+            const offsets = new Float64Array(blocks + 1);
+            for (let block = 0; block <= blocks; block++) {
+                offsets[block] = Number(index.readBigUInt64LE(block * 8));
+                const previous = block === 0 ? COMPACT_HEADER_SIZE + indexBytes : offsets[block - 1];
+                const rawLength = Math.min(blockSlots, slots - (block - 1) * blockSlots) * width;
+                if (!Number.isSafeInteger(offsets[block]) || offsets[block] > bytes
+                    || (block === 0 ? offsets[block] !== previous
+                        : offsets[block] <= previous || offsets[block] - previous > rawLength))
+                    throw new Error('Invalid compact tablebase block offsets');
+            }
+            if (offsets[blocks] !== bytes) throw new Error('Invalid compact tablebase length');
+            super(filename, { pieceCount, slots }, null);
+            this.fd = fd;
+            this.offsets = offsets;
+            this.width = width;
+            this.blockSlots = blockSlots;
+            this.rotated = { b: new Uint32Array(4), sideToMove: 0 };
+            this.cache = new Map();
+            this.lastIndex = -1;
+            this.lastBlock = null;
+            this.maxPages = Math.max(1, Math.floor((options.cacheMb ?? 64) * 1024 ** 2 / (blockSlots * width)));
+            const memoryLimit = (options.memoryMb ?? 64) * 1024 ** 2;
+            if (options.mode === 'memory' || options.mode !== 'paged' && slots * width <= memoryLimit) {
+                this.memory = Buffer.allocUnsafe(slots * width);
+                for (let block = 0; block < blocks; block++)
+                    this.readBlock(block).copy(this.memory, block * blockSlots * width);
+                fs.closeSync(fd);
+                this.fd = null;
+            }
+        } catch (error) {
+            fs.closeSync(fd);
+            throw error;
+        }
+    }
+    static load(filename, options = {}) { return new CompactTablebaseShard(filename, options); }
+    readBlock(block) {
+        const start = this.offsets[block];
+        const length = this.offsets[block + 1] - start;
+        const expected = Math.min(this.blockSlots, this.header.slots - block * this.blockSlots) * this.width;
+        const data = Buffer.allocUnsafe(length);
+        readExactly(this.fd, data, start);
+        if (length === expected) return data;
+        const decoded = inflateRawSync(data, { maxOutputLength: expected });
+        if (decoded.length !== expected) throw new Error('Invalid compact tablebase decoded block length');
+        return decoded;
+    }
+    valueAt(index) {
+        let data = this.memory, slot = index;
+        if (!data) {
+            const block = Math.floor(index / this.blockSlots);
+            slot = index - block * this.blockSlots;
+            if (this.lastIndex === block) data = this.lastBlock;
+            else {
+                data = this.cache.get(block);
+                if (data) this.cache.delete(block);
+                else data = this.readBlock(block);
+                this.cache.set(block, data);
+                if (this.cache.size > this.maxPages) this.cache.delete(this.cache.keys().next().value);
+                this.lastIndex = block;
+                this.lastBlock = data;
+            }
+        }
+        const value = this.width === 1 ? data[slot] : data.readUIntLE(slot * 3, 3);
+        if (value > DTM_UNKNOWN + 1) throw new Error('Invalid compact tablebase record');
+        return value;
+    }
+    positionSlot(position) {
+        if (positionPieceCount(position) !== this.pieceCount) return -1;
+        if (position.sideToMove === 1) {
+            const { b } = position;
+            const rotated = this.rotated.b;
+            rotated[0] = reverseBits(b[2]); rotated[1] = reverseBits(b[3]);
+            rotated[2] = reverseBits(b[0]); rotated[3] = reverseBits(b[1]);
+            position = this.rotated;
+        }
+        const index = encodePosition(position, this.pieceCount, this.scratch);
+        return index < 0 ? -1 : index / 2;
+    }
+    lookup(position) {
+        const index = this.positionSlot(position);
+        return index >= 0 && this.valueAt(index) !== 0 ? index : -1;
+    }
+    probe(position) {
+        const index = this.positionSlot(position);
+        if (index < 0) return null;
+        const value = this.valueAt(index);
+        if (!value) return null;
+        const dtm = value > 1 ? value - 2 : 0;
+        return { wdl: value === 1 ? 0 : dtm % 2 ? 1 : -1, dtm, pieces: this.pieceCount, index };
+    }
+    close() {
+        if (this.fd !== null) fs.closeSync(this.fd);
+        this.fd = null;
+        this.cache.clear();
+        this.lastBlock = null;
+        this.lastIndex = -1;
+    }
+}
+
 function isUrl(value) { return /^https?:\/\//i.test(value); }
 function sha256FileSync(filename) {
     const hash = crypto.createHash('sha256'), fd = fs.openSync(filename, 'r'), buffer = Buffer.allocUnsafe(1024 * 1024);
@@ -355,10 +488,11 @@ function parseManifest(data, source) {
     const coverage = new Set();
     for (const shard of data.shards) {
         const min = shard.minPieces || shard.pieces, max = shard.maxPieces || shard.pieces;
-        if (!['legacy-v1', 'dense-v2'].includes(shard.format) || typeof shard.file !== 'string'
+        if (!['legacy-v1', 'dense-v2', COMPACT_FORMAT].includes(shard.format) || typeof shard.file !== 'string'
             || !/^[a-f0-9]{64}$/i.test(shard.sha256 || '') || !Number.isInteger(min)
             || !Number.isInteger(max) || min < 1 || max < min || max > data.maxPieces
-            || !Number.isSafeInteger(shard.bytes) || shard.bytes <= 0)
+            || !Number.isSafeInteger(shard.bytes) || shard.bytes <= 0
+            || (shard.format === COMPACT_FORMAT && (min !== max || min !== shard.pieces)))
             throw new Error(`Invalid tablebase shard in manifest: ${source}`);
         for (let pieces = min; pieces <= max; pieces++) {
             if (coverage.has(pieces)) throw new Error(`Overlapping ${pieces}-piece shards in ${source}`);
@@ -366,6 +500,15 @@ function parseManifest(data, source) {
         }
     }
     return data;
+}
+
+function loadProvider(entry, filename, options) {
+    if (entry.format === 'legacy-v1') return EndgameTablebase.load(filename);
+    if (entry.format === 'dense-v2') return DenseTablebaseShard.load(filename, options);
+    const provider = CompactTablebaseShard.load(filename, options);
+    if (provider.pieceCount === entry.pieces) return provider;
+    provider.close();
+    throw new Error(`Compact tablebase piece count mismatch: ${filename}`);
 }
 
 class TablebaseSet {
@@ -387,13 +530,14 @@ class TablebaseSet {
         try { readExactly(prefixFd, prefixBuffer, 0); } finally { fs.closeSync(prefixFd); }
         const prefix = prefixBuffer.toString('ascii');
         if (prefix === DENSE_MAGIC) return new TablebaseSet(resolved).add(DenseTablebaseShard.load(resolved, options));
+        if (prefix === COMPACT_MAGIC) return new TablebaseSet(resolved).add(CompactTablebaseShard.load(resolved, options));
         if (prefix === 'JSTB0100') return new TablebaseSet(resolved).add(EndgameTablebase.load(resolved), 1,
             readLegacyMaxPieces(resolved));
         const manifest = parseManifest(JSON.parse(fs.readFileSync(resolved, 'utf8')), resolved);
         const result = new TablebaseSet(resolved); result.manifest = manifest;
         const selectedMax = Math.min(manifest.maxPieces, options.maxPieces || manifest.maxPieces);
         const selectedShards = manifest.shards.filter(shard => (shard.minPieces || shard.pieces) <= selectedMax);
-        const denseCount = Math.max(1, selectedShards.filter(shard => shard.format === 'dense-v2').length);
+        const denseCount = Math.max(1, selectedShards.filter(shard => shard.format !== 'legacy-v1').length);
         const shardOptions = { ...options,
             cacheMb: Math.max(1, Math.floor((options.cacheMb ?? 64) / denseCount)),
             memoryMb: Math.max(0, Math.floor((options.memoryMb ?? 64) / denseCount)) };
@@ -406,8 +550,7 @@ class TablebaseSet {
                     throw new Error(`Size mismatch for ${filename}`);
                 if (options.verify && shard.sha256 && sha256FileSync(filename) !== shard.sha256)
                     throw new Error(`SHA-256 mismatch for ${filename}`);
-                const provider = shard.format === 'legacy-v1' ? EndgameTablebase.load(filename)
-                    : DenseTablebaseShard.load(filename, shardOptions);
+                const provider = loadProvider(shard, filename, shardOptions);
                 result.add(provider, min, Math.min(max, selectedMax));
             }
         } catch (error) { result.close(); throw error; }
@@ -433,7 +576,7 @@ class TablebaseSet {
                 if (!selected || selected.has(pieces)) return true;
             return false;
         });
-        const denseCount = Math.max(1, selectedShards.filter(shard => shard.format === 'dense-v2').length);
+        const denseCount = Math.max(1, selectedShards.filter(shard => shard.format !== 'legacy-v1').length);
         const shardOptions = { ...options,
             cacheMb: Math.max(1, Math.floor((options.cacheMb ?? 64) / denseCount)),
             memoryMb: Math.max(0, Math.floor((options.memoryMb ?? 64) / denseCount)) };
@@ -444,8 +587,7 @@ class TablebaseSet {
                 const safeName = `${(shard.sha256 || 'unverified').slice(0, 16)}-${path.basename(shard.file)}`;
                 const filename = await downloadFile(remote, path.join(cacheDir, safeName),
                     shard.sha256 || '', shard.bytes || 0);
-                const provider = shard.format === 'legacy-v1' ? EndgameTablebase.load(filename)
-                    : DenseTablebaseShard.load(filename, shardOptions);
+                const provider = loadProvider(shard, filename, shardOptions);
                 result.add(provider, min, Math.min(max, selectedMax));
                 cachedShards.push({ ...shard, file: safeName, url: remote,
                     minPieces: min, maxPieces: Math.min(max, selectedMax) });
@@ -488,6 +630,7 @@ module.exports = {
     STATE_LOSS, STATE_DRAW, STATE_WIN, DTM_UNKNOWN, choose, denseSlotCount,
     rankSquares, unrankSquares, slotFromParts, decodeSlot, encodePosition,
     codeToWdl, wdlToCode, scoreWdl, readDenseHeader, writeDenseHeader,
-    MemoryRecords, PagedFileRecords, DenseTablebaseShard, TablebaseSet,
+    COMPACT_MAGIC, COMPACT_FORMAT, COMPACT_HEADER_SIZE, reverseBits, readExactly, writeExactly,
+    MemoryRecords, PagedFileRecords, DenseTablebaseShard, CompactTablebaseShard, TablebaseSet,
     isUrl, sha256FileSync, sha256File, downloadFile, parseManifest,
 };

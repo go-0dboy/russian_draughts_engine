@@ -21,9 +21,11 @@ reports/
 tablebases/
 !tablebases/
 tablebases/*
-!tablebases/endgames-large/
-tablebases/endgames-large/*
-!tablebases/endgames-large/tablebases.json
+!tablebases/endgames-compact/
+tablebases/endgames-compact/*
+!tablebases/endgames-compact/tablebases.json
+!tablebases/endgames-compact/tablebases.verify.json
+!tablebases/endgames-compact/endgames-[1-4].jstb3
 release-gates.large.json
 release-gates.strategic-deep.json
 models/nnue/nnue-sweep-v2.json

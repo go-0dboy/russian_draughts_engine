@@ -8,7 +8,7 @@ const cases = require('../test/quiet-stability.json');
 
 function scores(item, move, depth) {
     const e = new Engine({ hashMb: 16, book: false, evalFile: 'models/eval-strategic-domain-v1.json',
-        tablebaseFile: 'tablebases/endgames-large/tablebases.json', searchOptions: profiles.timed });
+        tablebaseFile: 'tablebases/endgames-compact/tablebases.json', searchOptions: profiles.timed });
     e.setPosition(item.fen);
     const m = moves(e.position).find(m => m.text === move);
     e.position.doMove64(m.lo, m.hi);

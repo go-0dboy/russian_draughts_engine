@@ -10,11 +10,11 @@ const offers = process.argv[2]==='--quiet-offer';
 const study = offers?'3-2':'3-1';
 const deep = offers?'test/quiet-combinations.json':'reports/mixed-v2/deep-validation.jsonl';
 const model = 'models/eval-strategic-domain-v1.json';
-const tb = 'tablebases/endgames-large/tablebases.json';
+const tb = 'tablebases/endgames-compact/tablebases.json';
 const out = process.argv[offers?3:2] || 'reports/'+study;
 const files = [...fs.readdirSync('.').filter(f=>f.endsWith('.js')), 'tools/lmr-study.js',
-    'config/search-config.json','test/control-v1.json',deep,model,tb,'tablebases/endgames-3.jstb',
-    'tablebases/endgames-large/endgames-4.jstb2'];
+    'config/search-config.json','test/control-v1.json',deep,model,tb,'tablebases/endgames-compact/endgames-3.jstb3',
+    'tablebases/endgames-compact/endgames-4.jstb3'];
 function identity() {
     return { node:process.version, platform:os.platform(), arch:os.arch(), cpu:os.cpus()[0].model,
         hashes:Object.fromEntries(files.map(f=>[f,createHash('sha256').update(fs.readFileSync(f)).digest('hex')])) };

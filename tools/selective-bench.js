@@ -14,7 +14,7 @@ for (const [i, item] of cases.entries()) {
     const choices = [];
     for (const idx of [i % 2, 1 - i % 2]) {
         const e = new Engine({ book: false, hashMb: 16, evalFile,
-            tablebaseFile: 'tablebases/endgames-large/tablebases.json', searchOptions: { selectiveV1: !!idx } });
+            tablebaseFile: 'tablebases/endgames-compact/tablebases.json', searchOptions: { selectiveV1: !!idx } });
         e.setPosition(item.fen);
         const r = e.search({ timeMs: 60000, depth: 12 });
         choices.push(r.bestMove);

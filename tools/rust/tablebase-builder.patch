@@ -1,0 +1,644 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -584,6 +584,23 @@
+                     let mut landings = king_attacks_from(victim, occupied)
+                         & RAYS[victim as usize][dir]
+                         & !occupied;
++
++                    // For this victim, a landing that permits another jump
++                    // takes precedence over landings that would end the turn.
++                    // Captured pieces still block rays through `enemy`.
++                    let mut probe = landings;
++                    let mut continuing = 0;
++                    let live = enemy & !(captured | victim_bit);
++                    while probe != 0 {
++                        let landing = pop_lsb(&mut probe);
++                        let next_occupied = move_piece(ours, sq, landing) | enemy;
++                        if live != 0 && kings_have_initial_capture(bit(landing), live, next_occupied) {
++                            continuing |= bit(landing);
++                        }
++                    }
++                    if continuing != 0 {
++                        landings = continuing;
++                    }
+
+                     while landings != 0 {
+                         expanded = true;
+--- a/tests/differential.rs
++++ b/tests/differential.rs
+@@ -63,6 +63,24 @@
+     assert!(*len < REF_CAPACITY);
+     out[*len] = key;
+     *len += 1;
++}
++
++fn reference_king_can_continue(sq: u8, occupied: u32, available: u32) -> bool {
++    for (df, dr) in [(1, 1), (-1, 1), (1, -1), (-1, -1)] {
++        let mut next = step(sq, df, dr);
++        while let Some(target) = next {
++            if occupied & bit(target) != 0 {
++                if available & bit(target) != 0
++                    && step(target, df, dr).is_some_and(|landing| occupied & bit(landing) == 0)
++                {
++                    return true;
++                }
++                break;
++            }
++            next = step(target, df, dr);
++        }
++    }
++    false
+ }
+
+ #[allow(clippy::too_many_arguments)]
+@@ -104,13 +122,24 @@
+                 continue;
+             }
+
++            let mut landings = Vec::new();
++            let next_captured = captured | victim_bit;
+             let mut landing = step(victim, df, dr);
+             while let Some(to) = landing {
+-                let to_bit = bit(to);
+-                if (occupied & to_bit) != 0 {
++                if occupied & bit(to) != 0 {
+                     break;
+                 }
+-
++                let next_occupied = (occupied & !bit(sq)) | bit(to);
++                let continues = reference_king_can_continue(to, next_occupied, enemy & !next_captured);
++                landings.push((to, continues));
++                landing = step(to, df, dr);
++            }
++            let must_continue = landings.iter().any(|&(_, continues)| continues);
++            for (to, continues) in landings {
++                if must_continue && !continues {
++                    continue;
++                }
++                let to_bit = bit(to);
+                 expanded = true;
+                 let ours2 = (ours & !bit(sq)) | to_bit;
+                 slow_capture_dfs(
+@@ -125,7 +154,6 @@
+                     out,
+                     len,
+                 );
+-                landing = step(to, df, dr);
+             }
+         }
+     } else {
+--- a/tests/movegen.rs
++++ b/tests/movegen.rs
+@@ -285,7 +285,7 @@
+ fn initial_position_perft_regression() {
+     let pos = Position::initial();
+     let expected = [
+-        1u64, 7, 49, 302, 1_469, 7_482, 37_986, 190_146, 929_901, 4_570_631, 22_449_922,
++        1u64, 7, 49, 302, 1_469, 7_482, 37_986, 190_146, 929_899, 4_570_586, 22_444_032,
+     ];
+
+     let mut depth = 0u8;
+@@ -294,3 +294,39 @@
+         depth += 1;
+     }
+ }
++
++#[test]
++fn king_cannot_land_where_the_capture_would_stop_early() {
++    let pos = position(&["g1"], &["f2", "e5"], &["g1"], Side::White);
++    let (moves, n) = moves(pos);
++    let mut destinations = moves[..n].iter().map(|mv| {
++        assert_eq!(mv.captures(), bb(&["f2", "e5"]));
++        mv.to()
++    }).collect::<Vec<_>>();
++    destinations.sort_unstable();
++    assert_eq!(destinations, [s("f6"), s("g7"), s("h8")]);
++}
++
++#[test]
++fn newly_promoted_king_must_continue_but_keeps_both_final_squares() {
++    let pos = russian_draughts_classic::pdn::parse_fen(
++        b"B:WK9,13,15,17,25,26,28,31,32:B1,5",
++    ).unwrap();
++    let (moves, n) = moves(pos);
++    let mut destinations = moves[..n].iter().map(|mv| {
++        assert!(mv.promotes());
++        assert_eq!(mv.captures(), bb(&["b2", "d2", "b4", "e5", "b6"]));
++        mv.to()
++    }).collect::<Vec<_>>();
++    destinations.sort_unstable();
++    assert_eq!(destinations, [s("d6"), s("c7")]);
++}
++
++#[test]
++fn a_circular_capture_can_end_at_the_starting_square() {
++    let pos = position(&["c3"], &["d4", "f4", "d2", "f2"], &[], Side::White);
++    let (moves, n) = moves(pos);
++    assert_eq!(n, 1);
++    assert_eq!(moves[0].to(), s("c3"));
++    assert_eq!(moves[0].captures(), pos.black);
++}
+--- /dev/null
++++ b/src/bin/tablebase_build.rs
+@@ -0,0 +1,501 @@
++//! Exact-piece retrograde builder compatible with the JS dense-v2 format.
++use russian_draughts_classic::{
++    apply_move, generate_moves, Move, Position, Side, DEFAULT_MOVE_BUFFER_CAPACITY,
++};
++use std::fs::{self, File, OpenOptions};
++use std::io::{self, BufReader, BufWriter, Read, Write};
++use std::path::{Path, PathBuf};
++use std::thread;
++
++const INVALID: u8 = 0;
++const UNKNOWN: u8 = 1;
++const LOSS: u8 = 2;
++const DRAW: u8 = 3;
++const WIN: u8 = 4;
++const NO_DTM: u16 = u16::MAX;
++const HEADER: usize = 64;
++const CHECKPOINT: &[u8; 8] = b"RDTBC001";
++
++const fn binomial() -> [[usize; 7]; 33] {
++    let mut table = [[0; 7]; 33];
++    let mut n = 0;
++    while n <= 32 {
++        table[n][0] = 1;
++        let mut k = 1;
++        while k <= n && k <= 6 {
++            table[n][k] = table[n - 1][k - 1] + table[n - 1][k];
++            k += 1;
++        }
++        n += 1;
++    }
++    table
++}
++const C: [[usize; 7]; 33] = binomial();
++
++fn slots(pieces: usize) -> usize {
++    2 * (1 << (2 * pieces)) * C[32][pieces]
++}
++
++fn flip_rows(board: u32) -> u32 {
++    let bytes = board.swap_bytes();
++    (bytes.rotate_left(4) & 0xf0f0f0f0) | (bytes.rotate_right(4) & 0x0f0f0f0f)
++}
++
++fn encode(pos: Position, pieces: usize) -> usize {
++    let white = flip_rows(pos.white);
++    let kings = flip_rows(pos.kings);
++    let mut occupied = flip_rows(pos.occupied());
++    let mut previous = 0;
++    let mut rank = 0;
++    let mut assignment = 0;
++    for i in 0..pieces {
++        let square = occupied.trailing_zeros() as usize;
++        let bit = 1 << square;
++        occupied &= occupied - 1;
++        rank += C[32 - previous][pieces - i] - C[32 - square][pieces - i];
++        previous = square + 1;
++        let digit = 2 * usize::from(white & bit == 0) + usize::from(kings & bit != 0);
++        assignment |= digit << (2 * i);
++    }
++    ((rank << (2 * pieces)) + assignment) * 2 + usize::from(pos.side_to_move == Side::Black)
++}
++
++struct Index {
++    pieces: usize,
++    squares: Vec<[u8; 6]>,
++}
++impl Index {
++    fn new(pieces: usize) -> Self {
++        let mut squares = Vec::with_capacity(C[32][pieces]);
++        let mut pos = [0; 6];
++        for (i, square) in pos.iter_mut().take(pieces).enumerate() {
++            *square = i as u8;
++        }
++        loop {
++            squares.push(pos);
++            let Some(i) = (0..pieces).rfind(|&i| usize::from(pos[i]) < 32 - pieces + i) else {
++                break;
++            };
++            pos[i] += 1;
++            for j in i + 1..pieces {
++                pos[j] = pos[j - 1] + 1;
++            }
++        }
++        Self { pieces, squares }
++    }
++    fn decode(&self, slot: usize) -> Option<Position> {
++        let bits = self.pieces * 2;
++        let squares = &self.squares[slot >> (bits + 1)];
++        let mut assignment = slot >> 1;
++        let mut white = 0;
++        let mut black = 0;
++        let mut kings = 0;
++        for &sq in &squares[..self.pieces] {
++            let digit = assignment & 3;
++            assignment >>= 2;
++            if (digit == 0 && sq < 4) || (digit == 2 && sq >= 28) {
++                return None;
++            }
++            let bit = 1 << (sq ^ 28);
++            if digit < 2 {
++                white |= bit;
++            } else {
++                black |= bit;
++            }
++            if digit & 1 != 0 {
++                kings |= bit;
++            }
++        }
++        let side_to_move = if slot & 1 == 0 {
++            Side::White
++        } else {
++            Side::Black
++        };
++        Some(Position {
++            white,
++            black,
++            kings,
++            side_to_move,
++        })
++    }
++}
++
++fn invalid(message: &str) -> io::Error {
++    io::Error::new(io::ErrorKind::InvalidData, message)
++}
++fn word(bytes: &[u8], offset: usize) -> u32 {
++    u32::from_le_bytes(bytes[offset..offset + 4].try_into().unwrap())
++}
++fn long(bytes: &[u8], offset: usize) -> u64 {
++    u64::from_le_bytes(bytes[offset..offset + 8].try_into().unwrap())
++}
++
++struct State {
++    code: Vec<u8>,
++    dtm: Vec<u16>,
++}
++
++fn allocate<T: Clone>(count: usize, value: T) -> io::Result<Vec<T>> {
++    let mut buffer = Vec::new();
++    buffer
++        .try_reserve_exact(count)
++        .map_err(|_| invalid("Cannot allocate tablebase state"))?;
++    buffer.resize(count, value);
++    Ok(buffer)
++}
++
++impl State {
++    fn new(count: usize) -> io::Result<Self> {
++        Ok(Self {
++            code: allocate(count, INVALID)?,
++            dtm: allocate(count, 0)?,
++        })
++    }
++    fn value(&self, slot: usize) -> (u8, u16) {
++        (self.code[slot], self.dtm[slot])
++    }
++    fn load(filename: &Path, pieces: usize) -> io::Result<Self> {
++        let file = File::open(filename)?;
++        let count = slots(pieces);
++        if file.metadata()?.len() != (HEADER + count * 3) as u64 {
++            return Err(invalid("Wrong dependency size"));
++        }
++        let mut input = BufReader::with_capacity(1024 * 1024, file);
++        let mut header = [0; HEADER];
++        input.read_exact(&mut header)?;
++        if &header[..8] != b"JSTBD201"
++            || word(&header, 8) != 2
++            || word(&header, 12) != pieces as u32
++            || word(&header, 16) != 3
++            || word(&header, 20) != 30
++            || long(&header, 24) != count as u64
++            || word(&header, 40) != 1
++            || word(&header, 44) != 2
++        {
++            return Err(invalid("Wrong dependency header or rules"));
++        }
++        let mut state = Self::new(count)?;
++        state.read_records(&mut input)?;
++        Ok(state)
++    }
++    fn read_records(&mut self, reader: &mut impl Read) -> io::Result<()> {
++        let mut buffer = vec![0; 65536 * 3];
++        for (codes, distances) in self.code.chunks_mut(65536).zip(self.dtm.chunks_mut(65536)) {
++            reader.read_exact(&mut buffer[..codes.len() * 3])?;
++            for ((code, dtm), row) in codes.iter_mut().zip(distances).zip(buffer.chunks_exact(3)) {
++                *code = row[0];
++                *dtm = u16::from_le_bytes([row[1], row[2]]);
++            }
++        }
++        Ok(())
++    }
++    fn write_records(&self, writer: &mut impl Write) -> io::Result<()> {
++        let mut buffer = vec![0; 65536 * 3];
++        for (codes, distances) in self.code.chunks(65536).zip(self.dtm.chunks(65536)) {
++            for ((&code, &dtm), row) in codes.iter().zip(distances).zip(buffer.chunks_exact_mut(3))
++            {
++                row[0] = code;
++                row[1..3].copy_from_slice(&dtm.to_le_bytes());
++            }
++            writer.write_all(&buffer[..codes.len() * 3])?;
++        }
++        Ok(())
++    }
++}
++
++fn atomic_write(filename: &Path, bytes: &[u8], state: &State) -> io::Result<()> {
++    let temporary = filename.with_extension("pending");
++    let mut writer = BufWriter::with_capacity(1024 * 1024, File::create(&temporary)?);
++    writer.write_all(bytes)?;
++    state.write_records(&mut writer)?;
++    writer.flush()?;
++    writer.get_ref().sync_all()?;
++    fs::rename(temporary, filename)?;
++    File::open(filename.parent().unwrap_or_else(|| Path::new(".")))?.sync_all()
++}
++
++struct Lock(PathBuf);
++impl Drop for Lock {
++    fn drop(&mut self) {
++        let _ = fs::remove_file(&self.0);
++    }
++}
++
++fn for_ranges<T: Send>(
++    output: &mut [T],
++    workers: usize,
++    run: impl Fn(usize, &mut [T]) -> usize + Sync,
++) -> usize {
++    let chunk = (output.len() + workers - 1) / workers;
++    thread::scope(|scope| {
++        let run = &run;
++        let handles: Vec<_> = output
++            .chunks_mut(chunk)
++            .enumerate()
++            .map(|(id, values)| scope.spawn(move || run(id * chunk, values)))
++            .collect();
++        handles
++            .into_iter()
++            .map(|handle| handle.join().unwrap())
++            .sum()
++    })
++}
++
++fn child_value(
++    pos: Position,
++    mv: Move,
++    index: &Index,
++    state: &State,
++    lower: &[State],
++) -> (u8, u16) {
++    let child = apply_move(pos, mv);
++    let pieces = child.occupied().count_ones() as usize;
++    let slot = encode(child, pieces);
++    if pieces == index.pieces {
++        state.value(slot)
++    } else {
++        lower[pieces - 1].value(slot)
++    }
++}
++
++fn checkpoint(
++    file: &Path,
++    state: &State,
++    phase: u32,
++    pass: u32,
++    identity: &[u8; 64],
++) -> io::Result<()> {
++    let mut header = [0; 80];
++    header[..8].copy_from_slice(CHECKPOINT);
++    header[8..12].copy_from_slice(&phase.to_le_bytes());
++    header[12..16].copy_from_slice(&pass.to_le_bytes());
++    header[16..].copy_from_slice(identity);
++    atomic_write(file, &header, state)
++}
++
++fn solve(
++    pieces: usize,
++    workers: usize,
++    directory: &Path,
++    identity: &[u8; 64],
++    memory_mib: usize,
++) -> io::Result<()> {
++    let count = slots(pieces);
++    let lower_slots = (1..pieces).map(slots).sum::<usize>();
++    let budget = memory_mib
++        .checked_mul(1024 * 1024)
++        .ok_or_else(|| invalid("Invalid --memory-mb"))?;
++    let required = count * 5 + lower_slots * 3 + C[32][pieces] * 6 + 16 * 1024 * 1024;
++    if required > budget {
++        return Err(invalid(&format!(
++            "Estimated state requires {} MiB, limit is {memory_mib} MiB",
++            (required + 1024 * 1024 - 1) / (1024 * 1024)
++        )));
++    }
++    fs::create_dir_all(directory)?;
++    let lock_file = directory.join("rust-tablebase.lock");
++    let mut lock_fd = OpenOptions::new()
++        .write(true)
++        .create_new(true)
++        .open(&lock_file)?;
++    let _lock = Lock(lock_file);
++    writeln!(lock_fd, "{}", std::process::id())?;
++    let filename = directory.join(format!("endgames-{pieces}.jstb2"));
++    if filename.exists() {
++        return Err(invalid("Output shard already exists"));
++    }
++    let resume = directory.join(format!("endgames-{pieces}.rust-checkpoint"));
++    let lower: Vec<_> = (1..pieces)
++        .map(|n| State::load(&directory.join(format!("endgames-{n}.jstb2")), n))
++        .collect::<io::Result<_>>()?;
++    let index = Index::new(pieces);
++    let mut state = State::new(count)?;
++    let (mut phase, mut pass) = if resume.exists() {
++        let file = File::open(&resume)?;
++        if file.metadata()?.len() != (80 + count * 3) as u64 {
++            return Err(invalid("Wrong checkpoint size"));
++        }
++        let mut input = BufReader::with_capacity(1024 * 1024, file);
++        let mut header = [0; 80];
++        input.read_exact(&mut header)?;
++        let phase = word(&header, 8);
++        if &header[..8] != CHECKPOINT || &header[16..] != identity || !(1..=2).contains(&phase) {
++            return Err(invalid("Incompatible Rust tablebase checkpoint"));
++        }
++        state.read_records(&mut input)?;
++        (phase, word(&header, 12))
++    } else {
++        let terminals = for_ranges(&mut state.code, workers, |start, range| {
++            let mut moves = [Move::EMPTY; DEFAULT_MOVE_BUFFER_CAPACITY];
++            let mut terminals = 0;
++            for (slot, code) in (start..).zip(range) {
++                if let Some(pos) = index.decode(slot) {
++                    if generate_moves(pos, &mut moves) == 0 {
++                        *code = LOSS;
++                        terminals += 1;
++                    } else {
++                        *code = UNKNOWN;
++                    }
++                }
++            }
++            terminals
++        });
++        for (code, dtm) in state.code.iter().zip(&mut state.dtm) {
++            if *code == UNKNOWN {
++                *dtm = NO_DTM;
++            }
++        }
++        println!("initialize {count} slots, {terminals} terminal losses");
++        checkpoint(&resume, &state, 1, 0, identity)?;
++        (1, 0)
++    };
++    if phase == 1 {
++        let mut next = allocate(count, INVALID)?;
++        loop {
++            let changed = for_ranges(&mut next, workers, |start, range| {
++                let mut moves = [Move::EMPTY; DEFAULT_MOVE_BUFFER_CAPACITY];
++                let mut changed = 0;
++                for (slot, result) in (start..).zip(range) {
++                    let old = state.code[slot];
++                    *result = old;
++                    if old != UNKNOWN {
++                        continue;
++                    }
++                    let pos = index.decode(slot).unwrap();
++                    let n = generate_moves(pos, &mut moves);
++                    let mut all_win = true;
++                    for &mv in &moves[..n] {
++                        let code = child_value(pos, mv, &index, &state, &lower).0;
++                        assert_ne!(code, INVALID);
++                        if code == LOSS {
++                            *result = WIN;
++                            all_win = false;
++                            break;
++                        }
++                        all_win &= code == WIN;
++                    }
++                    if all_win {
++                        *result = LOSS;
++                    }
++                    changed += usize::from(*result != old);
++                }
++                changed
++            });
++            std::mem::swap(&mut next, &mut state.code);
++            pass += 1;
++            println!("wdl pass {pass}: {changed} changed");
++            checkpoint(&resume, &state, 1, pass, identity)?;
++            if changed == 0 {
++                break;
++            }
++        }
++        for (code, dtm) in state.code.iter_mut().zip(&mut state.dtm) {
++            if *code == UNKNOWN {
++                *code = DRAW;
++                *dtm = 0;
++            }
++        }
++        phase = 2;
++        pass = 0;
++        checkpoint(&resume, &state, phase, pass, identity)?;
++    }
++    let mut next = allocate(count, 0)?;
++    loop {
++        let changed = for_ranges(&mut next, workers, |start, range| {
++            let mut moves = [Move::EMPTY; DEFAULT_MOVE_BUFFER_CAPACITY];
++            let mut changed = 0;
++            for (slot, result) in (start..).zip(range) {
++                let (code, old) = state.value(slot);
++                *result = old;
++                if code == INVALID || code == DRAW || old == 0 {
++                    continue;
++                }
++                let pos = index.decode(slot).unwrap();
++                let n = generate_moves(pos, &mut moves);
++                let mut best = if code == WIN { NO_DTM } else { 0 };
++                for &mv in &moves[..n] {
++                    let (child_code, dtm) = child_value(pos, mv, &index, &state, &lower);
++                    if code == WIN {
++                        if child_code == LOSS {
++                            best = best.min(dtm.saturating_add(1));
++                        }
++                    } else {
++                        if child_code != WIN {
++                            best = NO_DTM;
++                            break;
++                        }
++                        best = best.max(dtm.saturating_add(1));
++                    }
++                }
++                if best < old {
++                    *result = best;
++                    changed += 1;
++                }
++            }
++            changed
++        });
++        std::mem::swap(&mut next, &mut state.dtm);
++        pass += 1;
++        println!("dtm pass {pass}: {changed} changed");
++        checkpoint(&resume, &state, 2, pass, identity)?;
++        if changed == 0 {
++            break;
++        }
++    }
++    let mut positions = 0u64;
++    for (&code, &dtm) in state.code.iter().zip(&state.dtm) {
++        if code == INVALID {
++            continue;
++        }
++        positions += 1;
++        if dtm == NO_DTM || !(LOSS..=WIN).contains(&code) {
++            return Err(invalid("Unresolved WDL/DTM"));
++        }
++    }
++    let mut header = [0; HEADER];
++    header[..8].copy_from_slice(b"JSTBD201");
++    for (offset, value) in [
++        (8, 2),
++        (12, pieces as u32),
++        (16, 3),
++        (20, 30),
++        (40, 1),
++        (44, 2),
++    ] {
++        header[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
++    }
++    header[24..32].copy_from_slice(&(count as u64).to_le_bytes());
++    header[32..40].copy_from_slice(&positions.to_le_bytes());
++    atomic_write(&filename, &header, &state)?;
++    fs::remove_file(resume)?;
++    println!("ready {}", filename.display());
++    Ok(())
++}
++
++fn main() -> Result<(), Box<dyn std::error::Error>> {
++    let args: Vec<_> = std::env::args().skip(1).collect();
++    if args.len() != 5 {
++        return Err(
++            "Usage: tablebase_build <pieces> <workers> <output> <identity-sha256> <memory-mib>"
++                .into(),
++        );
++    }
++    let pieces: usize = args[0].parse()?;
++    let workers: usize = args[1].parse()?;
++    let identity: &[u8; 64] = args[3].as_bytes().try_into()?;
++    if !(1..=6).contains(&pieces)
++        || !(1..=64).contains(&workers)
++        || !identity.iter().all(u8::is_ascii_hexdigit)
++        || usize::BITS < 64
++    {
++        return Err("Expected 64-bit CPU, 1–6 pieces, 1–64 workers and SHA-256 identity".into());
++    }
++    solve(
++        pieces,
++        workers,
++        Path::new(&args[2]),
++        identity,
++        args[4].parse()?,
++    )?;
++    Ok(())
++}

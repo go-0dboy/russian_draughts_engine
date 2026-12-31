@@ -18,7 +18,7 @@ function eligible(a,b){
 }
 function run({folder,part,limit,depth}){
     const engine=new Engine({book:false,hashMb:2,evalFile:path.resolve(folder,'eval.json'),
-        searchOptions:JSON.parse(fs.readFileSync(folder+'/search.json')),tablebaseFile:'tablebases/endgames-large/tablebases.json'});
+        searchOptions:JSON.parse(fs.readFileSync(folder+'/search.json')),tablebaseFile:'tablebases/endgames-compact/tablebases.json'});
     assert.equal(engine.tablebase?.maxPieces,4);
     const manifest=JSON.parse(fs.readFileSync(dir+'/manifest.json'));
     const hits={};

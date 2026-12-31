@@ -1,0 +1,34 @@
+name: Build runtime release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          VERSION="$(node -p 'require("./package.json").version')"
+          test "$GITHUB_REF_NAME" = "v$VERSION"
+      - run: npm test
+      - run: npm run audit:code
+      - run: npm run release:archive
+      - name: Publish runtime archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ASSET="dist/russian-draughts-engine-$GITHUB_REF_NAME.tar.gz"
+          (cd dist && sha256sum "$(basename "$ASSET")") > "$ASSET.sha256"
+          NOTES="$(mktemp)"
+          awk '/^## v/ { if (found) exit; found=1 } found { print }' CHANGELOG.md > "$NOTES"
+          gh release create "$GITHUB_REF_NAME" "$ASSET" "$ASSET.sha256" \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$NOTES"

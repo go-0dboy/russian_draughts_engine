@@ -9,7 +9,7 @@ function bench(file,depth,evalFile,searchFile) {
     assert.ok(Number.isInteger(depth) && depth>0 && depth<=64);
     const engine=new Engine({book:false,hashMb:16,evalFile,
         searchOptions:searchFile ? JSON.parse(fs.readFileSync(searchFile)) : {},
-        tablebaseFile:'tablebases/endgames-large/tablebases.json'});
+        tablebaseFile:'tablebases/endgames-compact/tablebases.json'});
     assert.equal(engine.tablebase?.maxPieces,4);
     const rows=fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(s=>JSON.parse(s));
     assert.ok(rows.length,'No examples yet');

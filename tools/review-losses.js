@@ -84,7 +84,7 @@ function compare(lines,x) {
     return {best:best.move,gaps:best.gaps,stable:best.gaps.every(v=>v>=50)};
 }
 
-const model = 'models/eval-strategic-domain-v1.json', tb = 'tablebases/endgames-large/tablebases.json';
+const model = 'models/eval-strategic-domain-v1.json', tb = 'tablebases/endgames-compact/tablebases.json';
 function loadMixed(dir) {
     const {sha256}=require('./sprt-match');
     const manifest=JSON.parse(fs.readFileSync(dir+'/manifest.json'));

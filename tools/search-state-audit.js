@@ -12,7 +12,7 @@ const arrays = ['history', 'killerLo', 'killerHi', 'counterLo', 'counterHi', 'co
 
 function engine(selectiveV1) {
     return new Engine({ hashMb: 32, book: false, evalFile: 'models/eval-strategic-domain-v1.json',
-        tablebaseFile: 'tablebases/endgames-large/tablebases.json', searchOptions: { selectiveV1 } });
+        tablebaseFile: 'tablebases/endgames-compact/tablebases.json', searchOptions: { selectiveV1 } });
 }
 
 function inherit(target, source, mode) {

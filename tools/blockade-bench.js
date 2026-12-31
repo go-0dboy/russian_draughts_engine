@@ -11,7 +11,7 @@ const engines = files.map(evalFile => {
     const r = run('test/tactical.json',evalFile);
     console.log(evalFile, r.passed, '/', r.total);
     if (!r.ok) throw Error('Tactical regression');
-    return new Engine({ hashMb: 16, book: false, evalFile, tablebaseFile: 'tablebases/endgames-large/tablebases.json' });
+    return new Engine({ hashMb: 16, book: false, evalFile, tablebaseFile: 'tablebases/endgames-compact/tablebases.json' });
 });
 const training = new Set(fs.readFileSync('data/nnue/dataset-v2.train.jsonl','utf8').trim()
     .split('\n').map(line => JSON.parse(line).fen));

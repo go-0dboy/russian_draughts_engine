@@ -1,13 +1,12 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const { parsePosition } = require('../notation');
 const { key, classify } = require('../tools/promotion-suite');
 const { TablebaseSet } = require('../tablebase-set');
 const { sha256 } = require('../tools/sprt-match');
 const suite = require('./promotions.json');
-const manifest = 'tablebases/endgames-large/tablebases.json';
+const manifest = 'tablebases/endgames-compact/tablebases.json';
 
 test('promotion split is balanced and disjoint by game and normalized board', () => {
     assert.equal(sha256('test/promotions.json'), 'c9aa329495a024b3ada3b0175b1674c1093b1b417e89542802a00b4a92b290ec');
@@ -27,11 +26,9 @@ test('promotion split is balanced and disjoint by game and normalized board', ()
     }
 });
 
-test('recompute every promotion label with original four-piece bases', {
-    skip: !fs.existsSync(manifest) || sha256(manifest) !== suite.manifestSha256 ||
-        JSON.parse(fs.readFileSync(manifest)).shards.some(s => !fs.existsSync('tablebases/endgames-large/' + s.file))
-}, () => {
-    const tb = TablebaseSet.load(manifest);
+test('recompute every promotion label with original four-piece bases', () => {
+    assert.equal(require('../' + manifest).sourceManifestSha256 || sha256(manifest), suite.manifestSha256);
+    const tb = TablebaseSet.load(manifest, { verify: true });
     try {
         for (const { gameId, ply, played, split, fen, ...label } of suite.cases)
             assert.deepEqual(classify(parsePosition(fen), tb).find(x => x.group === label.group), label);
@@ -61,11 +58,9 @@ test('capture choices are legal, unique and disjoint from the quiet suite', () =
     }
 });
 
-test('verify capture outcomes from the root player perspective', {
-    skip: !fs.existsSync(manifest) || sha256(manifest) !== captures.manifestSha256 ||
-        JSON.parse(fs.readFileSync(manifest)).shards.some(s => !fs.existsSync('tablebases/endgames-large/' + s.file))
-}, () => {
-    const tb = TablebaseSet.load(manifest);
+test('verify capture outcomes from the root player perspective', () => {
+    assert.equal(require('../' + manifest).sourceManifestSha256 || sha256(manifest), captures.manifestSha256);
+    const tb = TablebaseSet.load(manifest, { verify: true });
     function minimax(p, side) {
         const hit = tb.probeScore(p);
         if (hit) return (side === p.sideToMove ? hit.wdl : -hit.wdl) || 0;

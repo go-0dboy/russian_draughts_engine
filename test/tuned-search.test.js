@@ -50,12 +50,14 @@ test('active search preserves the oracle draw with and without LMR across horizo
     }
 });
 
-test('draw-preserving tactical moves match the SHA-bound four-piece tablebase exactly', async t => {
-    const filename = path.resolve(__dirname, '../tablebases/endgames-large/endgames-4.jstb2');
-    if (!fs.existsSync(filename)) return t.skip('Optional calculated four-piece tablebase is not installed');
+test('draw-preserving tactical moves match the SHA-bound four-piece tablebase exactly', async () => {
+    const catalog = require('../tablebases/endgames-compact/tablebases.json');
+    const oracle = catalog.shards.find(shard => shard.pieces === 4);
+    const filename = path.resolve(__dirname, '../tablebases/endgames-compact', oracle.file);
+    assert.equal(oracle.sourceSha256, item.oracle.shardSha256);
     const hash = crypto.createHash('sha256');
     for await (const chunk of fs.createReadStream(filename)) hash.update(chunk);
-    assert.equal(hash.digest('hex'), item.oracle.shardSha256);
+    assert.equal(hash.digest('hex'), oracle.sha256);
     const { TablebaseSet } = require('../tablebase-set.js');
     const tablebase = TablebaseSet.load(filename, { cacheMb: 1, memoryMb: 0 });
     try {

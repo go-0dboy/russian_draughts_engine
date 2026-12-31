@@ -12,7 +12,7 @@ const {verify} = require('./train-patterns');
 const {run: tactical} = require('./tactical');
 const dir='reports/4-2';
 const manifest='data/training/pattern-v1/manifest.json';
-const tb='tablebases/endgames-large/tablebases.json';
+const tb='tablebases/endgames-compact/tablebases.json';
 const models={base:'models/eval-strategic-domain-v1.json',X5:'models/eval-pattern-X5-v1.json',F6:'models/eval-pattern-F6-v1.json'};
 const names=Object.keys(models);
 const read=file=>JSON.parse(fs.readFileSync(file));
@@ -125,7 +125,7 @@ function main() {
     const sample=select(rows,60);
     const files=[...fs.readdirSync('.').filter(f=>f.endsWith('.js')).sort(),...Object.values(models),
         'config/search-config.json','test/tactical.json','test/control-v1.json',manifest,validation,
-        'tools/pattern-study.js','tools/tactical.js',tb,'tablebases/endgames-3.jstb','tablebases/endgames-large/endgames-4.jstb2'];
+        'tools/pattern-study.js','tools/tactical.js',tb,'tablebases/endgames-compact/endgames-3.jstb3','tablebases/endgames-compact/endgames-4.jstb3'];
     const identity=()=>({node:process.version,cpu:os.cpus()[0].model,arch:process.arch,os:process.platform,
         sample:sample.map(x=>x.fen),hashes:Object.fromEntries(files.map(f=>[f,sha256(f)]))});
     const input=identity();
