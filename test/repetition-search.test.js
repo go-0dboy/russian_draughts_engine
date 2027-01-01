@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const {Engine}=require('../engine');
 const {moves}=require('../tools/promotion-suite');
 const {ParallelSearcher}=require('../parallel');
+const {VALUE_MATE}=require('../types');
 const start='B:WKb8,Ke7:BKc1,Kh2';
 const prefix=['h2-g1','b8-a7','g1-h2'];
 const cycle=[...prefix,'a7-b8'];
@@ -19,6 +20,37 @@ for(const tb of [false,true]) test('second occurrence is a loss, third is a draw
         else assert.ok(r.score < -98000,String(r.score));
         e.makeMove(m.text);
         assert.equal(e.status().over,prior.length>0);
+    }
+});
+
+test('immobility on the last reversible ply wins in single, root and lazy search', async () => {
+    const fen = 'W:WKf6,b2,g1:BKa1';
+    for (const tablebase of [false, true]) {
+        const e = new Engine({ book: false, hashMb: 2, ...(tablebase ? { tablebaseFile } : { tablebase: false }) });
+        try {
+            e.setPosition(fen);
+            e.position.reversiblePly = 29;
+            assert.ok(e.legalMoves().includes('f6-c3'));
+            const quiet = moves(e.position).find(move => move.text === 'f6-d8');
+            const drawn = e.searcher.searchRootMove(e.position, quiet.lo, quiet.hi, 4);
+            assert.equal(drawn.score, 0);
+            const opposite = 'B:WKh8:BKc3,g7,b8';
+            for (const [position, move] of [[fen, 'f6-c3'], [opposite, 'c3-f6']]) {
+                e.setPosition(position);
+                e.position.reversiblePly = 29;
+                const results = [e.search({ depth: 4 })];
+                for (const mode of ['root', 'lazy'])
+                    results.push(await e.searchParallel({ mode, threads: 2, depth: 4 }));
+                for (const result of results) {
+                    assert.equal(result.bestMove, move);
+                    assert.equal(result.score, VALUE_MATE - 1);
+                }
+                assert.equal(e.position.reversiblePly, 29);
+                assert.ok(e.makeMove(move));
+                assert.equal(e.position.reversiblePly, 30);
+                assert.equal(e.status().reason, 'no legal moves');
+            }
+        } finally { await e.close(); }
     }
 });
 

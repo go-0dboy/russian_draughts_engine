@@ -44,3 +44,23 @@ test('circular capture must continue to the vacated starting square', () => {
     assert.ok(!findLegalMove(pos, 'c3:e5:g3:e1'));
     assert.ok(!findLegalMove(pos, 'c3:e1:g3:e5'));
 });
+
+test('rules revision 2 requires a landing that continues a promoted king capture', () => {
+    const pos = parsePosition('B:WKb6,a5,e5,b4,b2,d2,h2,e1,g1:Bb8,a7');
+    const list = new MoveList();
+    generateAllMoves(pos, pos.sideToMove, list);
+    const routes = Array.from({ length: list.count }, (_, i) =>
+        formatPdnMove(pos, list.lo[i], list.hi[i])).sort();
+    assert.deepEqual(routes, ['a7:c5:a3:c1:f4:c7', 'a7:c5:a3:c1:f4:d6']);
+
+    for (const landing of ['e3', 'g5', 'h6', 'f4'])
+        assert.equal(findLegalMove(pos, 'a7:c5:a3:c1:' + landing), null);
+
+    for (const landing of ['c7', 'd6']) {
+        const move = findLegalMove(pos, 'a7:c5:a3:c1:f4:' + landing);
+        assert.ok(move);
+        const child = pos.copy();
+        child.doMove64(move.lo, move.hi);
+        assert.equal(formatPosition(child), 'W:Wa5,h2,e1,g1:Bb8,K' + landing);
+    }
+});

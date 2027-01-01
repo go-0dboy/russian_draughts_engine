@@ -7,8 +7,7 @@ const { pipeline } = require('node:stream/promises');
 const { Readable } = require('node:stream');
 const { inflateRawSync } = require('node:zlib');
 const { popcount, lsb } = require('./bitboard.js');
-const { VALUE_MATE } = require('./types.js');
-const { EndgameTablebase, REVERSIBLE_PLY_LIMIT, VALUE_TABLEBASE,
+const { EndgameTablebase, REVERSIBLE_PLY_LIMIT, scoreWdl,
     RULES_REVISION, positionPieceCount } = require('./tablebase.js');
 
 const DENSE_MAGIC = 'JSTBD201';
@@ -129,14 +128,6 @@ function codeToWdl(code) {
 }
 
 function wdlToCode(wdl) { return wdl > 0 ? STATE_WIN : wdl < 0 ? STATE_LOSS : STATE_DRAW; }
-
-function scoreWdl(wdl, dtm, position, ply = 0) {
-    if (wdl === 0) return 0;
-    if (wdl < 0 && dtm === 0) return -VALUE_MATE + ply;
-    const remaining = REVERSIBLE_PLY_LIMIT - position.reversiblePly;
-    if (dtm > remaining) return null;
-    return wdl > 0 ? VALUE_TABLEBASE - dtm : -VALUE_TABLEBASE + dtm;
-}
 
 function readDenseHeader(filename, allowWork = false) {
     const fd = fs.openSync(filename, 'r'), buffer = Buffer.alloc(DENSE_HEADER_SIZE);
@@ -323,22 +314,30 @@ class CompactTablebaseShard extends DenseTablebaseShard {
                 throw new Error(`Invalid compact tablebase header: ${filename}`);
             const indexBytes = (blocks + 1) * 8;
             if (COMPACT_HEADER_SIZE + indexBytes > bytes) throw new Error('Truncated compact tablebase index');
-            const index = Buffer.alloc(indexBytes);
-            readExactly(fd, index, COMPACT_HEADER_SIZE);
-            const offsets = new Float64Array(blocks + 1);
-            for (let block = 0; block <= blocks; block++) {
-                offsets[block] = Number(index.readBigUInt64LE(block * 8));
-                const previous = block === 0 ? COMPACT_HEADER_SIZE + indexBytes : offsets[block - 1];
-                const rawLength = Math.min(blockSlots, slots - (block - 1) * blockSlots) * width;
-                if (!Number.isSafeInteger(offsets[block]) || offsets[block] > bytes
-                    || (block === 0 ? offsets[block] !== previous
-                        : offsets[block] <= previous || offsets[block] - previous > rawLength))
-                    throw new Error('Invalid compact tablebase block offsets');
+            const keepIndex = indexBytes <= Math.min(16, (options.cacheMb ?? 64) / 4) * 1024 ** 2;
+            const offsets = keepIndex ? new Float64Array(blocks + 1) : null;
+            const index = Buffer.allocUnsafe(Math.min(64 * 1024, indexBytes));
+            let previous = 0;
+            for (let first = 0; first <= blocks; first += index.length / 8) {
+                const length = Math.min(index.length, (blocks + 1 - first) * 8);
+                readExactly(fd, index.subarray(0, length), COMPACT_HEADER_SIZE + first * 8);
+                for (let offset = 0; offset < length; offset += 8) {
+                    const block = first + offset / 8;
+                    const value = Number(index.readBigUInt64LE(offset));
+                    const rawLength = Math.min(blockSlots, slots - (block - 1) * blockSlots) * width;
+                    if (!Number.isSafeInteger(value) || value > bytes
+                        || (block === 0 ? value !== COMPACT_HEADER_SIZE + indexBytes
+                            : value <= previous || value - previous > rawLength))
+                        throw new Error('Invalid compact tablebase block offsets');
+                    if (offsets) offsets[block] = value;
+                    previous = value;
+                }
             }
-            if (offsets[blocks] !== bytes) throw new Error('Invalid compact tablebase length');
+            if (previous !== bytes) throw new Error('Invalid compact tablebase length');
             super(filename, { pieceCount, slots }, null);
             this.fd = fd;
             this.offsets = offsets;
+            this.offsetPair = offsets ? null : Buffer.allocUnsafe(16);
             this.width = width;
             this.blockSlots = blockSlots;
             this.rotated = { b: new Uint32Array(4), sideToMove: 0 };
@@ -361,8 +360,16 @@ class CompactTablebaseShard extends DenseTablebaseShard {
     }
     static load(filename, options = {}) { return new CompactTablebaseShard(filename, options); }
     readBlock(block) {
-        const start = this.offsets[block];
-        const length = this.offsets[block + 1] - start;
+        let start, end;
+        if (this.offsets) {
+            start = this.offsets[block];
+            end = this.offsets[block + 1];
+        } else {
+            readExactly(this.fd, this.offsetPair, COMPACT_HEADER_SIZE + block * 8);
+            start = Number(this.offsetPair.readBigUInt64LE(0));
+            end = Number(this.offsetPair.readBigUInt64LE(8));
+        }
+        const length = end - start;
         const expected = Math.min(this.blockSlots, this.header.slots - block * this.blockSlots) * this.width;
         const data = Buffer.allocUnsafe(length);
         readExactly(this.fd, data, start);

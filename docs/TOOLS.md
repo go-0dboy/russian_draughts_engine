@@ -96,7 +96,9 @@ npm run play -- --tablebase tablebases/endgames-compact/tablebases.json --tableb
 стороны, которая делала ход. Поэтому отрицательный `scoreStm` чёрных означает,
 что поиск уже считает позицию чёрных хуже, а не ошибку выбора минимального хода.
 Также сохраняются depth, timeMs, nodes, qnodes, NPS, legal, TT/tablebase hits,
-cutoffs, hashfull и PV. Введённые пользователем ходы имеют `source human` и
+cutoffs, hashfull и PV. Для обычного поиска время и счётчики включают
+финальную прерванную итерацию. Ход, оценка, PV и глубина берутся из
+последнего завершённого результата. Введённые пользователем ходы имеют `source human` и
 статическую оценку после хода; статистика неизвестного внешнего движка не
 выдумывается.
 
@@ -603,20 +605,24 @@ Gate требует на каждой глубине:
 
 | Команда | Назначение |
 |---|---|
-| `npm run tablebase:build:smoke` | Быстрый пересчёт двух фигур в `/tmp` |
-| `npm run tablebase:build` | Полный пересчёт 1–3 фигур |
+| `npm run tablebase:prepare:rust` | Собрать закреплённую версию адаптивного Rust-сборщика |
+| `npm run tablebase:build:smoke -- --output tablebases/smoke` | Быстрый пересчёт двух фигур в отдельном каталоге |
+| `npm run tablebase:build` | Расчёт и упаковка до четырёх фигур по умолчанию |
 | `npm run tablebase:verify` | Исчерпывающая WDL/DTM и SHA-256 проверка |
 | `npm run tablebase:bench` | Lookup benchmark и сравнение поиска |
-| `npm run tablebase:estimate` | Оценка места для 4–6 фигур |
+| `npm run tablebase:estimate` | План RAM, CPU и места до шести фигур |
 | `npm run tablebase:build:large` | Возобновляемый расчёт до четырёх фигур |
 | `npm run tablebase:build:5` | Продолжить существующий набор до пяти фигур |
 | `npm run tablebase:build:6` | Продолжить существующий набор до шести фигур |
-| `npm run tablebase:verify:large` | Проверка manifest и всех шардов |
+| `npm run tablebase:verify:large -- --resume` | Полная проверка каталога с сохранением прогресса |
 | `npm run tablebase:fetch -- URL` | Загрузка локального/HTTP manifest и шардов |
+| `npm run tablebase:gate -- MANIFEST release-gates.local.json` | Подключить проверенный локальный каталог к новым процессам движка |
 
-Большой builder поддерживает `--max-pieces`, `--output`, `--base`,
-`--cache-mb`, `--page-kb`, `--workers`, `--force`, `--no-resume`,
-`--estimate-only`, `--ignore-disk-space`. Подробности и оценки размеров — в
+Адаптивный Rust-сборщик выбирает RAM или disk. Его параметры — `--max-pieces`,
+`--output`, `--binary`, `--workers`, `--memory-mb`, `--storage`,
+`--import-dense`, `--checkpoint-passes` и `--estimate`.
+Команды build по умолчанию используют `tablebases/calculated`.
+Подробности и оценки размеров — в
 [`TABLEBASE.md`](TABLEBASE.md).
 
 После изменения правил старую базу нельзя перепроверить как новую: её нужно
@@ -634,10 +640,12 @@ npm run build:release:large
 `release:gates` работает fail-closed: отсутствующий, старый или отрицательный
 отчёт выключает функцию. Не редактируйте `enabled` вручную.
 
-Стандартный `release:gates` предпочитает проверенный large-каталог с наибольшим
-`maxPieces`, но безопасно использует базу 1–3, если large-каталог отсутствует
-или не проходит SHA-256/WDL/DTM verification. Это предотвращает случайный откат
-обычного релиза на меньшую уже после успешного расчёта базы 4+.
+Основной `release-gates.json` в Git ссылается на публичный каталог 1–4 фигур.
+`npm run release:gates` перезаписывает основной gate по отчётам всех подсистем
+и может выбрать проверенный каталог из `tablebases/calculated/compact`.
+Для локальной активации базы используйте `release-gates.local.json`.
+Для отдельной расширенной поставки используйте `release:gates:large` и
+`build:release:large`. Обычная сборка берёт каталог из основного gate.
 
 Низкоуровневый `tools/release-gates.js` принимает именованные параметры
 `--book-report`, `--book-file`, `--eval-report`, `--eval-file`,
@@ -667,7 +675,7 @@ npm pack ./dist/russian-draughts-engine --dry-run --json \
 `packaging/play-cli.js` и `packaging/verify-release.js` являются шаблонами
 release entrypoints и вручную обычно не запускаются.
 
-## Все файлы в `tools/`
+## Справочник по инструментам
 
 | Файл | Для чего используется |
 |---|---|
@@ -698,19 +706,37 @@ release entrypoints и вручную обычно не запускаются.
 | `search-options-match.js` | Матч root-TT ordering против baseline |
 | `search-profile-match.js` | Матч именованного профиля поиска |
 | `search-time-campaign.js` | Серия fixed-time матчей |
-| `sprt-match.js` | Последовательный NNUE/book матчевый тест |
+| `sprt-match.js` | Последовательные парные тесты для оценки, книги, поиска и policy |
 | `parallel-bench.js` | Быстрое сравнение single/multi-thread |
 | `parallel-gate.js` | Строгий gate root work stealing |
 | `build-tablebase.js` | Ретроградный расчёт базы 1–3 фигур |
 | `verify-tablebase.js` | Полная проверка малой базы |
 | `tablebase-bench.js` | Скорость lookup и влияние на поиск |
-| `build-tablebase-set.js` | Шардированные базы 4+ фигур |
+| `build-tablebase-set.js` | Прежний JS-сборщик плотных шардов для контрольных расчётов |
+| `prepare-tablebase-rust.js`, `build-tablebases-rust.js`, `tablebase-resources.js` | Подготовка Rust, расчёт и план ресурсов |
 | `tablebase-pass-worker.js` | Внутренний worker builder-а; вручную не запускать |
-| `verify-tablebase-set.js` | Проверка manifest и dense shards |
+| `pack-tablebases.js`, `verify-tablebase-set.js` | Упаковка и возобновляемая проверка шардированных каталогов |
 | `fetch-tablebases.js` | Проверяемая загрузка баз из файла/HTTP |
+| `gate-compact-tablebases.js` | Допуск проверенного компактного каталога |
+| `tablebase-cpu-bench.js`, `tablebase-gpu-sample.js` | Старый CPU-замер JS-сборщика и эксперимент одного прохода на GPU |
 | `release-gates.js` | Формирование fail-closed разрешений |
-| `build-release.js` | Чистая воспроизводимая сборка |
+| `build-release.js`, `release-archive.js` | Чистая сборка и архив с номером версии |
 | `smoke-release.js` | Проверка API, CLI, protocol, tablebase и manifest |
+
+| Группа | Инструменты и назначение |
+|---|---|
+| Данные и позиции | `pdn-validate.js` проверяет легальность партий, `corpus-agreement.js` сравнивает ходы на всём корпусе. `build-policy-dataset.js` и `compile-policy.js` готовят базу человеческих ходов и её runtime-представление. |
+| Подбор оценки и поиска | `deep-corpus-targets.js` размечает партии. `nnue-deep-campaign.js` ведёт обучение кандидатов, `nnue-cost.js` измеряет стоимость NNUE. `train-strategic-eval.js`, `validate-strategic-eval.js` и `scale-strategic-eval.js` работают с классической стратегической оценкой. `tune-eval-spsa.js` и `tune-search-spsa.js` ведут парный автотюнинг. |
+| Параллельный поиск | `parallel-search.js` запускает анализ, `parallel-tactical.js` проверяет тактику, `parallel-diagnose.js` исследует расхождения, `parallel-match.js` ведёт матчи. `parallel-sprt-match.js` обслуживает параллельные SPRT, `parallel-archive.js` проверяет полноту завершённых архивов. |
+| Статистика матчей | `pair-calibration.js`, `pair-controls.js`, `pair-power.js` измеряют критерий и калибруют его. `paired-sequential.js` считает последовательную статистику, `pair-checkpoint.js` обслуживает сохранение пар. |
+| Тактика и разбор | `promotion-*.js`, `quiet-*.js`, `lmr-study.js`, `search-state-audit.js`, `tt-review.js` и `tt-openings.js` воспроизводят конкретные тактические и поисковые расхождения. `selective-*.js`, `review-losses.js`, `check-loss-review.js`, `verify-losses.js`, `loss-bench.js` и `tune-losses.js` работают с партиями и потерями. |
+| Позиционная игра | `train-phase.js` и `phase-openings.js` проверяют фазы. `train-passage.js` и `passage-bench.js` исследуют проход в дамки. `blockade-*.js` и `train-blockade.js` проверяют запирание. `pattern-*.js` и `train-patterns.js` используют локальные шаблоны. `mixed-*.js`, `merge-mixed.js` и `weight-campaign.js` собирают выборки и сравнивают веса. |
+| Замеры и контроль | `bench-*.js` сравнивают эквивалентность и скорость компонентов, `js-cost.js` измеряет отдельные операции поиска, `control-suite.js` готовит контрольную выборку, `control-bench.js` и `strength-review.js` проверяют зафиксированные эксперименты. |
+| Публикация и интеграция | `engine-config-report.js` показывает активные файлы. `promote-search.js` и `promote-release-gates.js` проверяют допуск при продвижении. `lidraughts-setup.js`, `lidraughts-run.js` и `lidraughts-common.js` обслуживают прежний Python bridge. |
+
+Готовые команды задаёт [package.json](../package.json). Параметры и результаты
+закрытых исследований хранятся в [журнале решений](STRENGTH_DECISIONS.md)
+и [журнале серверных запусков](SERVER_RUNS.md).
 
 ## Кеш признаков стратегического policy-обучения
 

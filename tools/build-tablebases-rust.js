@@ -4,14 +4,83 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { spawnSync } = require('node:child_process');
-const { denseSlotCount, readDenseHeader, sha256FileSync } = require('../tablebase-set.js');
-const { verifySet } = require('./verify-tablebase-set.js');
+const { readDenseHeader, sha256FileSync, parseManifest } = require('../tablebase-set.js');
+const { verifySet, atomicWriteJson, atomicWriteFile } = require('./verify-tablebase-set.js');
 const { packSet } = require('./pack-tablebases.js');
 const { defaultCheckout, executable } = require('./prepare-tablebase-rust.js');
+const { plan, freeDiskBytes, MIB } = require('./tablebase-resources.js');
+
+function importCatalog(filename) {
+    if (!filename) return null;
+    filename = path.resolve(filename);
+    const catalog = parseManifest(JSON.parse(fs.readFileSync(filename, 'utf8')), filename);
+    const directory = path.dirname(filename);
+    const report = JSON.parse(fs.readFileSync(path.join(directory, 'tablebases.verify.json'), 'utf8'));
+    if (report.format !== 'js-russian-draughts-tablebase-set-verification-v2' || report.valid !== true
+        || report.manifestSha256 !== sha256FileSync(filename) || report.maxPieces !== catalog.maxPieces)
+        throw new Error('Import requires a checked dense catalog and matching verification report');
+    if (!Array.isArray(report.shards)) throw new Error('Import report has no shard records');
+    const entries = new Map(catalog.shards.map(entry => [entry.pieces, entry]));
+    for (let pieces = 1; pieces <= catalog.maxPieces; pieces++) {
+        const entry = entries.get(pieces);
+        const evidence = report.shards.find(shard => shard.file === entry?.file);
+        if (entry?.format !== 'dense-v2' || evidence?.pieceCount !== pieces
+            || evidence.sha256 !== entry.sha256 || evidence.bytes !== entry.bytes)
+            throw new Error('Import requires exact-piece dense-v2 shards with verification evidence');
+    }
+    return { directory, entries };
+}
+
+function verifiedReport(filename, reportFile) {
+    if (!fs.existsSync(reportFile)) return false;
+    const report = JSON.parse(fs.readFileSync(reportFile, 'utf8'));
+    return report.format === 'js-russian-draughts-tablebase-set-verification-v2'
+        && report.valid === true && report.manifestSha256 === sha256FileSync(filename);
+}
+
+function verifyAndPublishCompact(final, compact, ready, staging, ioOptions, compactBytes) {
+    const packedDirectory = path.join(staging, 'compact');
+    const manifestFile = path.join(packedDirectory, 'tablebases.json');
+    let packedManifest;
+    try {
+        packedManifest = fs.readFileSync(manifestFile);
+        const data = JSON.parse(packedManifest);
+        if (data.sourceManifestSha256 !== sha256FileSync(final))
+            throw new Error('Staged compact catalog has a different dense source');
+    } catch (error) {
+        if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error;
+        packedManifest = null;
+    }
+    if (!packedManifest) {
+        fs.rmSync(packedDirectory, { recursive: true, force: true });
+        fs.mkdirSync(staging, { recursive: true });
+        const free = freeDiskBytes(staging);
+        const required = Math.ceil(compactBytes + 64 * MIB);
+        if (free < BigInt(required))
+            throw new Error(`Insufficient disk for packing: need up to ${Math.ceil(required / MIB)} MiB free, have ${free / BigInt(MIB)} MiB`);
+        packSet(final, packedDirectory, ioOptions);
+        packedManifest = fs.readFileSync(manifestFile);
+    }
+    const report = verifySet(manifestFile, { ...ioOptions,
+        checkpointFile: path.join(staging, 'compact.verify.progress.json') });
+    fs.mkdirSync(compact, { recursive: true });
+    // Keep staging intact until both production files are published.
+    for (const { file, sha256 } of report.shards) {
+        const target = path.join(compact, file);
+        if (!fs.existsSync(target)) fs.linkSync(path.join(packedDirectory, file), target);
+        else if (sha256FileSync(target) !== sha256) throw new Error(`Existing compact shard differs: ${file}`);
+    }
+    atomicWriteFile(ready, packedManifest);
+    atomicWriteJson(path.join(compact, 'tablebases.verify.json'), report);
+    fs.rmSync(staging, { recursive: true, force: true });
+    console.log(JSON.stringify({ manifest: ready, bytes: report.shards.reduce((sum, shard) => sum + shard.bytes, 0),
+        positions: report.positions, edges: report.edges }));
+}
 
 function main(args) {
     const defaults = { binary: path.join(defaultCheckout, 'target', 'release', executable),
-        output: 'tablebases/calculated', 'max-pieces': 4, workers: 8, 'memory-mb': 4096 };
+        output: 'tablebases/calculated', 'max-pieces': 4, workers: 'auto', 'memory-mb': 'auto',
+        storage: 'auto', 'import-dense': '', 'checkpoint-passes': '' };
     const options = { ...defaults };
     for (let index = 0; index < args.length; index++) {
         const key = args[index];
@@ -20,27 +89,29 @@ function main(args) {
             && !args[index + 1].startsWith('--')) options[key.slice(2)] = args[++index];
         else throw new Error(`Unknown or incomplete argument: ${key}`);
     }
-    const maxPieces = Number(options['max-pieces']), workers = Number(options.workers),
-        memory = Number(options['memory-mb']);
-    if (!Number.isInteger(maxPieces) || maxPieces < 1 || maxPieces > 6 || !Number.isInteger(workers)
-        || workers < 1 || workers > 64 || !Number.isSafeInteger(memory) || memory < 1)
-        throw new Error('Invalid max-pieces, workers or memory');
-    const mib = 1024 ** 2;
-    let previousSlots = 0;
-    const estimates = Array.from({ length: maxPieces }, (_, i) => {
-        const pieces = i + 1, slots = denseSlotCount(pieces);
-        const combinations = slots / (2 * 4 ** pieces);
-        const memoryMiB = Math.ceil((5 * slots + 3 * previousSlots + 6 * combinations) / mib) + 16;
-        const peakDenseDiskMiB = Math.ceil((6 * slots + 3 * previousSlots + 128) / mib);
-        previousSlots += slots;
-        return { pieces, slots, memoryMiB, peakDenseDiskMiB };
-    });
-    if (options.estimate) { console.log(JSON.stringify(estimates, null, 2)); return; }
+    const maxPieces = Number(options['max-pieces']);
+    const checkpointPasses = options['checkpoint-passes'];
+    if (checkpointPasses && (!/^\d+$/.test(checkpointPasses)
+        || Number(checkpointPasses) < 1 || Number(checkpointPasses) > 0xffffffff))
+        throw new Error('--checkpoint-passes must be a positive 32-bit integer');
+    const resources = plan({ maxPieces, workers: options.workers, memory: options['memory-mb'], storage: options.storage });
+    const memory = resources.memoryMiB;
     const binary = path.resolve(options.binary), output = path.resolve(options.output);
+    const free = freeDiskBytes(output);
+    const diskPlan = {
+        freeDiskMiB: Number(free / BigInt(MIB)),
+        worstCaseDiskMiB: Math.max(
+            resources.levels.at(-1).peakBuildMiB,
+            Math.ceil((resources.denseBytes + resources.compactBytes) / MIB) + 64
+        ),
+    };
+    if (options.estimate) {
+        console.log(JSON.stringify({ ...resources, ...diskPlan }, null, 2));
+        return;
+    }
     if (!fs.existsSync(binary))
         throw new Error('Rust builder is missing. Run npm run tablebase:prepare:rust or pass --binary');
-    if (memory < estimates.at(-1).memoryMiB)
-        throw new Error(`At least ${estimates.at(-1).memoryMiB} MiB of RAM are required`);
+    const imported = importCatalog(options['import-dense']);
     const codeHash = sha256FileSync(binary);
     fs.mkdirSync(output, { recursive: true });
     const lock = path.join(output, '.build-rust.lock');
@@ -51,19 +122,66 @@ function main(args) {
         const previous = fs.existsSync(ready) ? JSON.parse(fs.readFileSync(ready, 'utf8')) : null;
         if (previous?.maxPieces > maxPieces)
             throw new Error(`Output already covers ${previous.maxPieces} pieces; choose a separate directory`);
+        const cacheMb = Math.floor(Math.min(512, memory / 4));
+        const ioOptions = { cacheMb, onProgress: info => console.log(info) };
+        if (memory < 32) throw new Error('Need at least a 32 MiB working budget');
+        const stagedBytes = pieces => ['adaptive-checkpoint', 'adaptive-pending', 'final-pending'].reduce((sum, ext) => {
+            const file = path.join(output, `endgames-${pieces}.${ext}`);
+            return sum + (fs.existsSync(file) ? fs.statSync(file, { bigint: true }).blocks * 512n : 0n);
+        }, 0n);
+        const finishedBytes = resources.levels.reduce((total, level) => {
+            const file = path.join(output, `endgames-${level.pieces}.jstb2`);
+            return total + (fs.existsSync(file) ? fs.statSync(file).size : 0);
+        }, 0);
+        const remainingDense = Math.max(0, resources.denseBytes - finishedBytes);
+        const requiredDisk = remainingDense ? remainingDense + 64 * MIB : 0;
+        const reclaimable = resources.levels.reduce((total, level) => {
+            // Only count staging space that this run will reuse before packing.
+            if (fs.existsSync(path.join(output, `endgames-${level.pieces}.jstb2`))) return total;
+            return total + stagedBytes(level.pieces);
+        }, 0n);
+        if (BigInt(Math.ceil(requiredDisk)) > free + reclaimable)
+            throw new Error(`Insufficient disk for dense output: need up to ${Math.ceil(requiredDisk / MIB)} MiB free, have ${free / BigInt(MIB)} MiB`);
+        for (const level of resources.levels) {
+            if (imported?.entries.has(level.pieces) || fs.existsSync(path.join(output, `endgames-${level.pieces}.jstb2`))) continue;
+            const minimum = level.mode === 'ram' ? level.ramMiB : level.minimumMiB;
+            if (memory < minimum) throw new Error(`Need at least ${minimum} MiB for ${level.pieces} pieces in ${level.mode} mode`);
+        }
+        console.log(`resource plan | available ${resources.availableMiB} MiB | budget ${memory} MiB | CPU limit ${resources.availableCpus}`);
         const shards = [];
-        for (let pieces = 1; pieces <= maxPieces; pieces++) {
+        for (const { pieces, workers, mode, ramMiB, minimumMiB } of resources.levels) {
             const file = `endgames-${pieces}.jstb2`, filename = path.join(output, file);
             const identity = createHash('sha256').update([codeHash, ...shards.map(shard => shard.sha256)].join('\n')).digest('hex');
             const metaFile = filename + '.build.json';
             const existing = fs.existsSync(metaFile) ? JSON.parse(fs.readFileSync(metaFile, 'utf8')) : null;
-            if (existing?.identity && existing.identity !== identity)
-                throw new Error(`Changed executable or dependencies for ${file}; use a new output directory`);
+            const completed = fs.existsSync(filename) && typeof existing?.sha256 === 'string';
+            if (existing?.identity && existing.identity !== identity && !completed)
+                throw new Error(`Changed executable or dependencies for unfinished ${file}; resume with the original binary`);
             if (fs.existsSync(filename) && !existing)
                 throw new Error(`Missing Rust build identity for ${file}`);
             if (!existing) fs.writeFileSync(metaFile, JSON.stringify({ identity }), { flag: 'wx' });
+            const source = imported?.entries.get(pieces);
+            if (!fs.existsSync(filename) && source && !fs.existsSync(path.join(output, `endgames-${pieces}.adaptive-checkpoint`))) {
+                const temporary = filename + '.import.tmp';
+                fs.copyFileSync(path.resolve(imported.directory, source.file), temporary);
+                try {
+                    if (sha256FileSync(temporary) !== source.sha256 || readDenseHeader(temporary).pieceCount !== pieces)
+                        throw new Error(`Imported shard differs from its verified identity: ${file}`);
+                    fs.renameSync(temporary, filename);
+                    console.log(`reused verified ${file}`);
+                } finally { fs.rmSync(temporary, { force: true }); }
+            }
             if (!fs.existsSync(filename)) {
-                const result = spawnSync(binary, [String(pieces), String(workers), output, identity, String(memory)],
+                const needed = mode === 'ram' ? ramMiB : minimumMiB;
+                if (memory < needed) throw new Error(`Need at least ${needed} MiB for ${pieces} pieces in ${mode} mode`);
+                const neededDisk = BigInt(resources.levels[pieces - 1].canonicalSlots) * 8n + 1024n;
+                const occupiedDisk = stagedBytes(pieces);
+                if (freeDiskBytes(output) + occupiedDisk < neededDisk)
+                    throw new Error(`Insufficient disk for the ${pieces}-piece working snapshot and export`);
+                console.log(`build ${pieces} pieces | ${mode} | ${workers} workers`);
+                const args = [String(pieces), String(workers), output, identity, String(memory), mode];
+                if (checkpointPasses) args.push(checkpointPasses);
+                const result = spawnSync(binary, args,
                     { stdio: 'inherit' });
                 if (result.error) throw result.error;
                 if (result.status !== 0) throw new Error(`Rust build stopped: ${result.signal || result.status}`);
@@ -79,42 +197,40 @@ function main(args) {
         }
         const manifest = { format: 'js-russian-draughts-tablebase-set-v2', version: 2,
             rules: 'russian-draughts', rulesRevision: 2, reversiblePlyLimit: 30, maxPieces, shards };
-        const candidate = path.join(output, 'tablebases.candidate.json');
         const final = path.join(output, 'tablebases.json');
-        fs.writeFileSync(candidate, JSON.stringify(manifest, null, 2) + '\n');
-        const verification = verifySet(candidate);
-        verification.manifest = path.basename(final);
-        fs.writeFileSync(final + '.verify.tmp', JSON.stringify(verification, null, 2) + '\n');
-        fs.renameSync(candidate, final);
-        fs.renameSync(final + '.verify.tmp', path.join(output, 'tablebases.verify.json'));
+        const manifestText = JSON.stringify(manifest, null, 2) + '\n';
+        const denseReport = path.join(output, 'tablebases.verify.json');
+        const denseCheckpoint = path.join(output, 'tablebases.verify.progress.json');
+        if (!fs.existsSync(final) || fs.readFileSync(final, 'utf8') !== manifestText || !verifiedReport(final, denseReport)) {
+            const candidate = path.join(output, 'tablebases.candidate.json');
+            fs.writeFileSync(candidate, manifestText);
+            const verification = verifySet(candidate, { ...ioOptions, checkpointFile: denseCheckpoint });
+            verification.manifest = path.basename(final);
+            atomicWriteJson(final, manifest);
+            atomicWriteJson(denseReport, verification);
+            fs.rmSync(candidate, { force: true });
+        }
+        fs.rmSync(denseCheckpoint, { force: true });
+        const staging = path.join(output, `.packing-${sha256FileSync(final)}`);
         if (previous?.maxPieces === maxPieces && previous.shards.length === shards.length
             && previous.shards.every((shard, index) => shard.sourceSha256 === shards[index].sha256
                 && sha256FileSync(path.join(compact, shard.file)) === shard.sha256)) {
-            const report = verifySet(ready);
             const reportFile = path.join(compact, 'tablebases.verify.json');
-            fs.writeFileSync(reportFile + '.tmp', JSON.stringify(report, null, 2) + '\n');
-            fs.renameSync(reportFile + '.tmp', reportFile);
+            const checkpointFile = path.join(compact, 'tablebases.verify.progress.json');
+            if (!verifiedReport(ready, reportFile)) {
+                const pendingManifest = path.join(staging, 'compact', 'tablebases.json');
+                if (fs.existsSync(pendingManifest) && sha256FileSync(pendingManifest) === sha256FileSync(ready)) {
+                    verifyAndPublishCompact(final, compact, ready, staging, ioOptions, resources.compactBytes);
+                    return;
+                }
+                atomicWriteJson(reportFile, verifySet(ready, { ...ioOptions, checkpointFile }));
+            }
+            fs.rmSync(checkpointFile, { force: true });
+            fs.rmSync(staging, { recursive: true, force: true });
             console.log(ready);
             return;
         }
-        const staging = fs.mkdtempSync(path.join(output, '.packing-'));
-        try {
-            const packed = packSet(final, path.join(staging, 'compact'));
-            const report = verifySet(packed.manifest);
-            fs.mkdirSync(compact, { recursive: true });
-            // A wider catalog adds immutable shard files, then publishes its manifest.
-            for (const shard of packed.shards) {
-                const file = path.join(compact, shard.file);
-                if (!fs.existsSync(file)) fs.renameSync(path.join(path.dirname(packed.manifest), shard.file), file);
-                else if (sha256FileSync(file) !== shard.sha256)
-                    throw new Error(`Existing compact shard differs: ${file}`);
-            }
-            const reportFile = path.join(staging, 'tablebases.verify.json');
-            fs.writeFileSync(reportFile, JSON.stringify(report, null, 2) + '\n');
-            fs.renameSync(packed.manifest, ready);
-            fs.renameSync(reportFile, path.join(compact, 'tablebases.verify.json'));
-            console.log(JSON.stringify({ manifest: ready, bytes: packed.bytes, positions: report.positions, edges: report.edges }));
-        } finally { fs.rmSync(staging, { recursive: true, force: true }); }
+        verifyAndPublishCompact(final, compact, ready, staging, ioOptions, resources.compactBytes);
     } finally { fs.rmSync(lock, { force: true }); }
 }
 

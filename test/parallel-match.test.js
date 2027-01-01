@@ -5,10 +5,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { run, normalize, digest, acquire, orderedReport } = require('../tools/parallel-match.js');
+const { run, normalize, play, validateGame, digest, acquire, aggregate, orderedReport } = require('../tools/parallel-match.js');
+const { Engine } = require('../engine.js');
 const { PairedSequential } = require('../tools/paired-sequential.js');
 const { ParallelSearcher } = require('../parallel.js');
-const { parsePosition } = require('../notation.js');
+const { findLegalMove, parsePosition } = require('../notation.js');
 
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'draughts-parallel-match-'));
 const options = dir => ({ outputDir: dir, tablebase: false, warmDepth: 0, hashMb: 2,
@@ -70,6 +71,79 @@ test('half-pair checkpoint resumes exactly once; completed resume does no search
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('Fischer clock charges the moving color, adds increment and rejects a late move', async t => {
+    const o = normalize({ threads: 1, clockMs: 180000, incrementMs: 2000 });
+    const baseline = new Engine({ book: false, tablebase: false, hashMb: 1 });
+    const candidate = new Engine({ book: false, tablebase: false, hashMb: 1 });
+    const opening = { fen: baseline.fen() };
+
+    const budgets = [];
+    let now = 0;
+    t.mock.method(performance, 'now', () => now);
+    function scriptedSearch({ timeMs }) {
+        budgets.push(timeMs);
+        if (budgets.length === 3) {
+            now += 181000; // White's clock is exactly exhausted.
+            return {};
+        }
+        const elapsed = budgets.length === 1 ? 1000 : 1500;
+        now += elapsed;
+        const bestMove = budgets.length === 1 ? 'c3-d4' : 'f6-e5';
+        const { lo, hi } = findLegalMove(this.position, bestMove);
+        return { moveLo: lo, moveHi: hi, bestMove, score: 0, depth: 1, nodes: 1, timeMs: elapsed };
+    }
+    baseline.search = candidate.searchParallel = scriptedSearch;
+    const games = [];
+    for (const reverse of [false, true]) {
+        budgets.length = 0;
+        const game = await play(opening, reverse, o, baseline, candidate);
+        assert.deepEqual(budgets, [7600, 7600, 181000 / 30 + 1600]);
+        assert.equal(game.points, reverse ? 1 : 0);
+        assert.equal(game.reason, 'flag-fall');
+        assert.equal(game.moves.length, 2);
+        assert.deepEqual(game.moves.map(move => move.clockAfterMs), [181000, 180500]);
+        assert.deepEqual(game.remainingMs, [0, 180500]);
+        validateGame(game, opening, reverse, o);
+        games.push(structuredClone(game));
+        const tampered = structuredClone(game);
+        tampered.flag.wallMs--;
+        assert.throws(() => validateGame(tampered, opening, reverse, o), /flag fall/);
+        game.moves[0].clockAfterMs++;
+        assert.throws(() => validateGame(game, opening, reverse, o), /move clock/);
+    }
+    const report = aggregate([{ games }], o);
+    for (const side of ['baseline', 'candidate']) {
+        assert.equal(report.stats[side].flagFalls, 1);
+        assert.equal(report.stats[side].meanRemainingMs, 90250);
+    }
+});
+
+test('clocked campaign resumes a saved half-pair with the original time control', async t => {
+    const dir = temp();
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const opts = { ...options(dir), threads: 1, maxGames: 2, clockMs: 180000, incrementMs: 2000 };
+    delete opts.timeMs;
+    assert.throws(() => normalize({ ...opts, timeMs: 20 }), /without time-ms/);
+    assert.throws(() => normalize({ ...opts, incrementMs: -1 }), /increment-ms/);
+    let stop = false;
+    const first = await run({ ...opts, shouldStop: () => stop, onProgress: p => {
+        if (p.phase === 'saved') stop = true;
+    } });
+    assert.equal(first.pendingGames, 1);
+    const file = path.join(dir, 'pair-000000.json');
+    const saved = JSON.parse(fs.readFileSync(file, 'utf8')).pair.games[0];
+    await assert.rejects(run({ ...opts, incrementMs: 1000 }), /Incompatible/);
+    const report = await run(opts);
+    assert.equal(report.games, 2);
+    assert.deepEqual(report.timeControl, { initialMs: 180000, incrementMs: 2000 });
+    assert.equal(report.stats.candidate.flagFalls, 0);
+    assert.equal(report.stats.baseline.flagFalls, 0);
+    const resumed = JSON.parse(fs.readFileSync(file, 'utf8')).pair.games;
+    assert.deepEqual(resumed[0], saved);
+    assert.equal(resumed[1].moves[0].clockBeforeMs, 180000);
+    assert.deepEqual(await run(opts), report);
+});
+
 test('campaign budget extends without replaying or changing completed pairs', async () => {
     const dir = temp();
     try {
@@ -99,6 +173,9 @@ test('ordered statistics wait for gaps and exclude work past the first decision'
     assert.equal(decided.pairedSequential.status, 'accepted-h1');
     assert.equal(decided.games, 2);
     assert.equal(decided.bufferedPairs, 1);
+    const full = orderedReport([win, win], { ...o, playAll: true });
+    assert.equal(full.games, 4);
+    assert.equal(full.bufferedPairs, 0);
 });
 
 test('pair workers save in-flight work on stop and resume without replay', async t => {

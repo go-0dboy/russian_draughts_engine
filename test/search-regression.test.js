@@ -48,7 +48,7 @@ test('every search parameter is explicit, bounded, and accepted by the runtime',
 });
 
 test('frozen pre-SPSA finite-time profile retains the verified selective budget', () => {
-    const searcher = new Searcher(16, undefined, HISTORICAL);
+    const searcher = new Searcher(16, undefined, { ...HISTORICAL, rootPvFirst: false });
     const pos = new Position(); pos.initializePosition();
     const timed = searcher.search(pos, { depth: 8, timeMs: 10000 });
     assert.equal(move64ToString(timed.moveLo, timed.moveHi), 'c3-b4');

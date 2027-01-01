@@ -8,7 +8,7 @@ const { Engine } = require('./engine.js');
 const { MoveList, generateAllMoves, decodeMove64 } = require('./movegen.js');
 const { formatPdnMove } = require('./notation.js');
 const { WHITE, BLACK, SQUARE_NAMES } = require('./types.js');
-const { loadReleaseGates } = require('./release-gates.js');
+const { loadRuntimeGates } = require('./release-gates.js');
 
 const FINISHED_RESULTS = new Set(['1-0', '0-1', '1/2-1/2']);
 const DRAW_ACCEPT_SCORE = 40;
@@ -282,7 +282,7 @@ async function runConsoleGame(options = {}) {
     const write = text => output.write(text);
     const rl = options.readline || readline.createInterface({ input, output, terminal: Boolean(input.isTTY) });
     const ownReadline = !options.readline;
-    const gates = options.gates || loadReleaseGates();
+    const gates = options.gates || loadRuntimeGates();
     // The console selects the widest ready set itself instead of letting the
     // default (usually the small release gate) allocate an inferior base first.
     const engine = options.engine || new Engine({ hashMb: options.hashMb || 64,

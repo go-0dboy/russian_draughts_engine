@@ -7,9 +7,10 @@ const { execFileSync } = require('node:child_process');
 const revision = 'c6c1975e1472cb88d52e20ba9c7056d52fdc2a77';
 const repo = 'https://github.com/go-0dboy/russian_draughts_engine_rust.git';
 const patch = path.join(__dirname, 'rust', 'tablebase-builder.patch');
+const adaptive = path.join(__dirname, 'rust', 'tablebase_adaptive.rs');
 const root = path.join(__dirname, '..');
 const defaultCheckout = path.join(root, 'tablebases', 'rust-builder');
-const executable = process.platform === 'win32' ? 'tablebase_build.exe' : 'tablebase_build';
+const executable = process.platform === 'win32' ? 'tablebase_adaptive.exe' : 'tablebase_adaptive';
 
 function git(args, directory) {
     execFileSync('git', args, { cwd: directory, stdio: 'inherit' });
@@ -30,8 +31,12 @@ function prepare(directory = defaultCheckout, cloneFrom = repo) {
         git(['apply', '--check', patch], directory);
         git(['apply', patch], directory);
     }
+    const adaptiveDestination = path.join(directory, 'src', 'bin', 'tablebase_adaptive.rs');
+    const source = fs.readFileSync(adaptive);
+    if (!fs.existsSync(adaptiveDestination) || !fs.readFileSync(adaptiveDestination).equals(source))
+        fs.writeFileSync(adaptiveDestination, source);
     const target = path.join(directory, 'target');
-    execFileSync('cargo', ['build', '--locked', '--release', '--bin', 'tablebase_build', '--target-dir', target],
+    execFileSync('cargo', ['build', '--locked', '--release', '--bin', 'tablebase_adaptive', '--target-dir', target],
         { cwd: directory, stdio: 'inherit' });
     return path.join(target, 'release', executable);
 }

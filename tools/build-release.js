@@ -10,6 +10,9 @@ const { COMPACT_FORMAT, parseManifest } = require('../tablebase-set.js');
 const projectRoot = path.resolve(__dirname, '..');
 const distRoot = path.join(projectRoot, 'dist');
 const defaultOutput = path.join(distRoot, 'russian-draughts-engine');
+const sourceRepository = 'https://github.com/go-0dboy/russian_draughts_engine/blob/main/';
+const runtimeDocs = ['TABLEBASE.md', 'LIDRAUGHTS.md', 'STRENGTH_ROADMAP.md',
+    'SEARCH_TUNING.md', 'PARALLEL.md', 'PARALLEL_MATCH.md'];
 const runtimeFiles = [
     'LICENSE',
     'index.js', 'index.d.ts', 'types.js', 'bitboard.js', 'movegen.js',
@@ -43,6 +46,21 @@ function assertSafeOutput(output) {
 function copy(source, destination) {
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.copyFileSync(source, destination);
+}
+
+function writeRuntimeDocs(output) {
+    for (const filename of runtimeDocs) {
+        const source = fs.readFileSync(path.join(projectRoot, 'docs', filename), 'utf8');
+        // Links between bundled guides work offline. Links to source-only
+        // reports, code and fixtures point back to the repository.
+        const markdown = source.replace(/\]\(([^)]+)\)/g, (link, target) => {
+            if (/^(?:[a-z]+:|[\/#])/i.test(target)) return link;
+            const [file] = target.split('#');
+            if (runtimeDocs.includes(file)) return link;
+            return `](${sourceRepository}${path.posix.normalize('docs/' + target)})`;
+        });
+        fs.writeFileSync(path.join(output, filename), markdown);
+    }
 }
 
 function copyGatedAsset(gate, kind, output) {
@@ -144,12 +162,7 @@ function build(options) {
     const readme = fs.readFileSync(path.join(projectRoot, 'packaging', 'README.md'), 'utf8');
     fs.writeFileSync(path.join(output, 'README.md'), readme.replace(/^# .+/, title => title + ' v' + require('../package.json').version));
     copy(path.join(projectRoot, 'packaging', 'INTEGRATION.md'), path.join(output, 'INTEGRATION.md'));
-    copy(path.join(projectRoot, 'docs', 'TABLEBASE.md'), path.join(output, 'TABLEBASE.md'));
-    copy(path.join(projectRoot, 'docs', 'LIDRAUGHTS.md'), path.join(output, 'LIDRAUGHTS.md'));
-    copy(path.join(projectRoot, 'docs', 'STRENGTH_ROADMAP.md'), path.join(output, 'STRENGTH_ROADMAP.md'));
-    copy(path.join(projectRoot, 'docs', 'SEARCH_TUNING.md'), path.join(output, 'SEARCH_TUNING.md'));
-    copy(path.join(projectRoot, 'docs', 'PARALLEL.md'), path.join(output, 'PARALLEL.md'));
-    copy(path.join(projectRoot, 'docs', 'PARALLEL_MATCH.md'), path.join(output, 'PARALLEL_MATCH.md'));
+    writeRuntimeDocs(output);
     copy(path.join(projectRoot, 'integrations', 'lidraughts', 'config.yml.example'),
         path.join(output, 'integrations', 'lidraughts', 'config.yml.example'));
     copy(path.join(projectRoot, 'packaging', 'verify-release.js'), path.join(output, 'verify-release.js'));

@@ -9,9 +9,9 @@
 - 32-битные bitboards, packed moves, alpha-beta/PVS, TT и quiescence;
 - поиск v4 с отдельными настройками LMR для анализа по глубине и по времени;
 - runtime NNUE v1/v2 и quantized q1/q2, включая dual side-relative accumulator;
-- persistent root-work-stealing pool (публикуется протоколом только после gate);
-- компактную WDL/DTM-базу 1–4 фигур и поддержку локальных и HTTP-каталогов большей ёмкости;
-- опциональные book, classical/NNUE EvalFile, tablebase и worker threads — только после release gates;
+- persistent pool для Root и Lazy SMP через JavaScript API;
+- компактную WDL/DTM-базу с покрытием из `FEATURES.md` и поддержку локальных и HTTP-каталогов большей ёмкости;
+- книгу, загрузку классической оценки и NNUE и протокольные опции по release gates;
 - интерактивную игру в терминале с накопительной записью завершённых партий в PDN 3.0.
 
 В пакет намеренно не входят исходный PDN-корпус, обучающие datasets, тесты,
@@ -36,14 +36,22 @@ npm pack
 ```js
 const { Engine } = require('russian-draughts-engine');
 
-const engine = new Engine({ hashMb: 64 });
-engine.setPosition('startpos');
-const result = engine.search({ depth: 10 });
-console.log(result.bestMove, result.score, result.nodes, result.nps);
-await engine.close();
+async function main() {
+    const engine = new Engine({ hashMb: 64 });
+    try {
+        engine.setPosition('startpos');
+        const result = engine.search({ depth: 10 });
+        console.log(result.bestMove, result.score, result.nodes, result.nps);
+    } finally {
+        await engine.close();
+    }
+}
+
+main().catch(console.error);
 ```
 
-Список ходов и применение хода:
+Для списка и применения хода используйте следующий фрагмент внутри
+приведённого выше блока `try`.
 
 ```js
 const moves = engine.legalMoves();

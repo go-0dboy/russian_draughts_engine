@@ -13,12 +13,12 @@
 
 const {
     BOARD_SIZE, WHITE, oppositeColor, isPromotionSquare,
-    DIR_NB, ALL_DIRS, WHITE_FORWARD, BLACK_FORWARD,
+    DIR_NB, ALL_DIRS,
     SQUARE_NAMES,
 } = require('./types.js');
 
 const {
-    SQUARE_BB, KING_RAYS,
+    SQUARE_BB, KING_RAYS, MAN_STEPS,
     popcount, lsb, neighbor,
 } = require('./bitboard.js');
 
@@ -247,10 +247,11 @@ function kingCaptureTargets(s, occupied, enemy) {
     let count = 0;
     for (let dir = 0; dir < DIR_NB; dir++) {
         const visible = kingDirAttacks(s, dir, occupied);
-        const blockers = (visible & occupied) >>> 0;
+        const blockers = visible & enemy;
         if (blockers === 0) continue;
         const e = lsb(blockers);
-        if ((enemy & SQUARE_BB[e]) === 0) continue;
+        const nearest = neighbor(e, dir);
+        if (nearest < 0 || (occupied & SQUARE_BB[nearest])) continue;
         const occupiedAfter = (occupied & ~SQUARE_BB[e]) >>> 0;
         const land = (kingDirAttacks(e, dir, occupiedAfter) & ~occupiedAfter) >>> 0;
         if (land !== 0) {
@@ -265,12 +266,11 @@ function kingCaptureTargets(s, occupied, enemy) {
 function kingHasCapture(s, occupied, enemy) {
     for (let dir = 0; dir < DIR_NB; dir++) {
         const visible = kingDirAttacks(s, dir, occupied);
-        const blockers = (visible & occupied) >>> 0;
+        const blockers = visible & enemy;
         if (blockers === 0) continue;
         const e = lsb(blockers);
-        if ((enemy & SQUARE_BB[e]) === 0) continue;
-        const occupiedAfter = (occupied & ~SQUARE_BB[e]) >>> 0;
-        if ((kingDirAttacks(e, dir, occupiedAfter) & ~occupiedAfter) !== 0) return true;
+        const nearest = neighbor(e, dir);
+        if (nearest >= 0 && (occupied & SQUARE_BB[nearest]) === 0) return true;
     }
     return false;
 }
@@ -307,10 +307,10 @@ function _tmpPop() {
 // ---- Тихие ходы ----
 
 function _genManQuiet(s, color, occupied, out) {
-    const dirs = color === WHITE ? WHITE_FORWARD : BLACK_FORWARD;
-    for (let i = 0; i < dirs.length; i++) {
-        const to = neighbor(s, dirs[i]);
-        if (to < 0 || (occupied & SQUARE_BB[to]) !== 0) continue;
+    let destinations = MAN_STEPS[(color === WHITE ? 0 : BOARD_SIZE) + s] & ~occupied;
+    while (destinations !== 0) {
+        const to = lsb(destinations);
+        destinations &= destinations - 1;
         out.pushMask(s, to, false, isPromotionSquare(to, color), 0);
     }
 }
@@ -326,6 +326,19 @@ function _genKingQuiet(s, occupied, out) {
 
 // ---- Взятия простой шашки (рекурсивный обход цепочки) ----
 
+const MAN_JUMP_ENEMIES = new Uint32Array(BOARD_SIZE);
+const MAN_JUMP_LANDING = new Int8Array(BOARD_SIZE * DIR_NB).fill(-1);
+for (let square = 0; square < BOARD_SIZE; square++) {
+    for (let direction = 0; direction < DIR_NB; direction++) {
+        const adjacent = neighbor(square, direction);
+        if (adjacent < 0) continue;
+        const landing = neighbor(adjacent, direction);
+        if (landing < 0) continue;
+        MAN_JUMP_ENEMIES[square] |= SQUARE_BB[adjacent];
+        MAN_JUMP_LANDING[square * DIR_NB + direction] = landing;
+    }
+}
+
 function _genManCaptures(s, color, occupied, enemy, out) {
     let found = false;
     for (let i = 0; i < ALL_DIRS.length; i++) {
@@ -334,7 +347,7 @@ function _genManCaptures(s, color, occupied, enemy, out) {
         if (eSq === -1) continue;
         if ((enemy & SQUARE_BB[eSq]) === 0) continue;
 
-        const landSq = neighbor(eSq, d);
+        const landSq = MAN_JUMP_LANDING[s * DIR_NB + d];
         if (landSq === -1) continue;
         if ((occupied & SQUARE_BB[landSq]) !== 0) continue;
 
@@ -440,6 +453,7 @@ function generateAllMoves(board, color, out) {
     while (bb !== 0) {
         const s = lsb(bb);
         bb &= bb - 1;
+        if ((MAN_JUMP_ENEMIES[s] & enemy) === 0) continue;
         _tmpReset(s);
         _genManCaptures(s, color, occupied, enemy, out);
     }
@@ -476,18 +490,19 @@ function hasCapture(board, color) {
     let bb = b[ownBase] >>> 0;
     while (bb !== 0) {
         const s = lsb(bb); bb &= bb - 1;
+        if ((MAN_JUMP_ENEMIES[s] & enemy) === 0) continue;
         for (let i = 0; i < ALL_DIRS.length; i++) {
             const d = ALL_DIRS[i];
             const e = neighbor(s, d);
             if (e < 0 || (enemy & SQUARE_BB[e]) === 0) continue;
-            const land = neighbor(e, d);
+            const land = MAN_JUMP_LANDING[s * DIR_NB + d];
             if (land >= 0 && (occupied & SQUARE_BB[land]) === 0) return true;
         }
     }
     bb = b[ownBase + 1] >>> 0;
     while (bb !== 0) {
         const s = lsb(bb); bb &= bb - 1;
-        if (kingCaptureTargets(s, occupied, enemy) !== 0) return true;
+        if (kingHasCapture(s, occupied, enemy)) return true;
     }
     return false;
 }

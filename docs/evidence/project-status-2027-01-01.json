@@ -1,0 +1,304 @@
+{
+  "format": "js-russian-draughts-project-status-evidence-v1",
+  "date": "2027-01-01",
+  "releaseBaseline": {
+    "tag": "v0.4.3",
+    "commit": "4dcdefb"
+  },
+  "sourceArtifacts": {
+    "aggregate": {
+      "file": "reports/aggregate-20270101/report.json",
+      "sha256": "02efc70e3d8556c4ecdf753a8bb144dfc36908dad6aeb0c4fb14c7ce2dc7fd0e"
+    },
+    "match": {
+      "file": "reports/aggregate-match-20270101/report.json",
+      "sha256": "77af65f6746de83f12d4676c06870f5052442717c65743bc1c8b0d9b91a96eda"
+    },
+    "clock": {
+      "file": "reports/clock-tail-20270101/diagnosis.json",
+      "sha256": "2d3dcc21a0829c5e8fabe1876cd63629793920fa0824669e6e1be30b0be0a808"
+    },
+    "clockCandidate": {
+      "file": "reports/clock-tail-20270101/ab.json",
+      "sha256": "0ae0e080c3ac724e122fb8638347c45195b840609a7a390e1e90bddadbd3f8e8"
+    },
+    "finalFixed": {
+      "file": "reports/clock-tail-20270101/fixed.json",
+      "sha256": "b8e1d5f593a2e143f4ed4ca551e07e2e24310ab392ed86afe92400df765d8f72"
+    },
+    "denseManifest": {
+      "file": "reports/six-piece-verification-20270101/tablebases.json",
+      "sha256": "0a12019f9b6ab3ab14a73791f8b9e9fa9ef988a566e6217e8a4c6f54f8f2670d"
+    },
+    "denseVerification": {
+      "file": "reports/six-piece-verification-20270101/tablebases.verify.json",
+      "sha256": "f54325d51c3c54fabb778c2778f14cac307638681200b732a26bdd5e084d6ec3"
+    }
+  },
+  "searchComparison": {
+    "positions": 96,
+    "fixedDepth": 10,
+    "timeMs": 250,
+    "summaries": {
+      "all": {
+        "fixedSamePolicy": {
+          "totals": [
+            {
+              "ms": 1822.6932489999676,
+              "cpu": 1770.731000000001,
+              "depth": 10,
+              "nodes": 1626311,
+              "above385": 0
+            },
+            {
+              "ms": 1535.9893349999834,
+              "cpu": 1516.8429999999998,
+              "depth": 10,
+              "nodes": 1626213,
+              "above385": 0
+            }
+          ],
+          "changedMoves": 0,
+          "changedSignatures": 1
+        },
+        "fixedDefaults": {
+          "totals": [
+            {
+              "ms": 1749.3449710000127,
+              "cpu": 1684.025000000001,
+              "depth": 10,
+              "nodes": 1626311,
+              "above385": 0
+            },
+            {
+              "ms": 1209.4487260000499,
+              "cpu": 1176.0380000000002,
+              "depth": 10,
+              "nodes": 1323419,
+              "above385": 0
+            }
+          ],
+          "changedMoves": 13,
+          "changedSignatures": 93
+        },
+        "timed": {
+          "totals": [
+            {
+              "ms": 23220.33319899999,
+              "cpu": 22544.149999999998,
+              "depth": 15.9375,
+              "nodes": 18568565,
+              "above385": 0
+            },
+            {
+              "ms": 23171.041832999923,
+              "cpu": 22345.571999999996,
+              "depth": 16.635416666666668,
+              "nodes": 21020155,
+              "above385": 0
+            }
+          ],
+          "changedMoves": 13,
+          "changedSignatures": 95
+        },
+        "review": {
+          "same": 83,
+          "better": 0,
+          "worse": 0,
+          "other": 13,
+          "incomplete": 0
+        }
+      },
+      "holdout": {
+        "fixedSamePolicy": {
+          "totals": [
+            {
+              "ms": 828.2907899999784,
+              "cpu": 827.3159999999999,
+              "depth": 10,
+              "nodes": 749285,
+              "above385": 0
+            },
+            {
+              "ms": 707.7264389999934,
+              "cpu": 732.0110000000001,
+              "depth": 10,
+              "nodes": 749187,
+              "above385": 0
+            }
+          ],
+          "changedMoves": 0,
+          "changedSignatures": 1
+        },
+        "fixedDefaults": {
+          "totals": [
+            {
+              "ms": 792.6950910000163,
+              "cpu": 775.1639999999999,
+              "depth": 10,
+              "nodes": 749285,
+              "above385": 0
+            },
+            {
+              "ms": 587.096532000008,
+              "cpu": 579.4399999999999,
+              "depth": 10,
+              "nodes": 630265,
+              "above385": 0
+            }
+          ],
+          "changedMoves": 7,
+          "changedSignatures": 46
+        },
+        "timed": {
+          "totals": [
+            {
+              "ms": 11411.867452000024,
+              "cpu": 11131.616999999998,
+              "depth": 15.895833333333334,
+              "nodes": 8931340,
+              "above385": 0
+            },
+            {
+              "ms": 11369.148581999994,
+              "cpu": 10945.294,
+              "depth": 16.625,
+              "nodes": 10187772,
+              "above385": 0
+            }
+          ],
+          "changedMoves": 6,
+          "changedSignatures": 47
+        },
+        "review": {
+          "same": 42,
+          "better": 0,
+          "worse": 0,
+          "other": 6,
+          "incomplete": 0
+        }
+      }
+    }
+  },
+  "pairedMatch": {
+    "games": 24,
+    "completedPairs": 12,
+    "wins": 4,
+    "draws": 13,
+    "losses": 7,
+    "confidence95": {
+      "score": 0.4375,
+      "lo": 0.2567074552224039,
+      "hi": 0.6182925447775961,
+      "method": "paired-t-approximate"
+    }
+  },
+  "clock": {
+    "nodeIntervals": [
+      1024,
+      256
+    ],
+    "adoptedInterval": 1024,
+    "runs": [
+      {
+        "timeMs": 50,
+        "observations": 108,
+        "maximumWallMs": 116.93730399999913,
+        "maximumCase": {
+          "gameId": 386,
+          "trace": false,
+          "wall": 116.93730399999913,
+          "cpu": 0.466,
+          "completedMs": 116.84477300000071,
+          "gap": 0,
+          "gapNodes": 0,
+          "gc": []
+        },
+        "overByMoreThan10Ms": [
+          9,
+          6
+        ],
+        "cpuBudgetExceededInThoseRuns": 0
+      },
+      {
+        "timeMs": 250,
+        "observations": 108,
+        "maximumWallMs": 258.963327999998,
+        "maximumCase": {
+          "gameId": 387,
+          "trace": true,
+          "wall": 258.963327999998,
+          "cpu": 176.685,
+          "completedMs": 155.52455900000132,
+          "gap": 26.097743999998784,
+          "gapNodes": 1024,
+          "firstAfterDeadline": 258.9576129999987,
+          "gc": []
+        },
+        "overByMoreThan10Ms": [
+          9,
+          10
+        ],
+        "cpuBudgetExceededInThoseRuns": 0
+      }
+    ],
+    "sameFixedDepthPositions": 48
+  },
+  "sixPieceDense": {
+    "maxPieces": 6,
+    "positions": 5319322572,
+    "edges": 32976000362,
+    "valid": true,
+    "manifestSha256": "0a12019f9b6ab3ab14a73791f8b9e9fa9ef988a566e6217e8a4c6f54f8f2670d",
+    "lastShard": {
+      "format": "dense-v2",
+      "file": "endgames-6.jstb2",
+      "sha256": "cd8f5280573dc4ec676d1a1fe86211caa0d41e3a8b633f875c217b8988c3acc5",
+      "bytes": 22270574656,
+      "pieceCount": 6,
+      "slots": 7423524864,
+      "positions": 5007223928,
+      "edges": 30934952648,
+      "wins": 2096966294,
+      "draws": 1744285552,
+      "losses": 1165972082,
+      "maxDtm": 170
+    }
+  },
+  "documentationAudit": {
+    "node": "v24.21.0",
+    "builtInTests": 183,
+    "nodeTests": 263,
+    "tacticalPass": 11,
+    "sourceFilesAudited": 217,
+    "warnings": 0,
+    "builds": [
+      {
+        "folder": "dist/russian-draughts-engine-doc-audit",
+        "version": "0.4.3",
+        "buildId": "0dfb20396d211a6b98faf3a3c6a4b52232dd6aa6406ebeacdfadbbab8b028788",
+        "files": 61,
+        "gates": {
+          "book": true,
+          "eval": true,
+          "tablebase": true,
+          "threads": false
+        },
+        "maxPieces": 4
+      },
+      {
+        "folder": "dist/russian-draughts-engine-doc-audit-5",
+        "version": "0.4.3",
+        "buildId": "a2fe17a313f2ab753340a67c7b468ba4272282252bb67d2e22173af88faaf06c",
+        "files": 62,
+        "gates": {
+          "book": true,
+          "eval": true,
+          "tablebase": true,
+          "threads": false
+        },
+        "maxPieces": 5
+      }
+    ]
+  }
+}

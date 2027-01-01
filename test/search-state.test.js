@@ -46,6 +46,116 @@ test('interrupted search returns the last complete move and preserves the board'
     assert.equal(e.position.historyPly(),0);
 });
 
+test('expired root probes skip the exact re-search and restore the position', t => {
+    let now = 0;
+    t.mock.method(performance, 'now', () => now);
+    const position = parsePosition('W:Wc3,e3:Bb6,d6');
+    const {formatPosition} = require('../notation');
+    const {moves} = require('../tools/promotion-suite');
+    const fen = formatPosition(position);
+    const searcher = new Searcher(1, undefined, {useSearchPosition:false});
+    const visited = [];
+    searcher._negamax = (_position, _depth, _alpha, _beta, ply, pvNode) => {
+        assert.equal(ply, 1);
+        visited.push(pvNode);
+        if (!pvNode) now = 50;
+        return pvNode ? 0 : -1;
+    };
+    const result = searcher.search(position, {depth:1,timeMs:50});
+    assert.deepEqual(visited, [true,false]);
+    assert.equal(result.depth, 0);
+    assert.ok(moves(position).some(move => move.lo === result.moveLo && move.hi === result.moveHi));
+
+    now = 0;
+    visited.length = 0;
+    const [move] = moves(position);
+    const probe = searcher.searchRootMoveWindow(position, move.lo, move.hi, 1, 0, 50);
+    assert.deepEqual(visited, [false]);
+    assert.equal(probe.completed, false);
+    assert.equal(probe.exact, false);
+    assert.equal(probe.depth, 0);
+    assert.equal(formatPosition(position), fen);
+    assert.equal(position.historyPly(), 0);
+});
+
+test('final search counters include work after the last completed iteration', t => {
+    let now = 0;
+    t.mock.method(performance, 'now', () => now);
+    const p = parsePosition('W:Wc3,e3:Bb6,d6');
+    const s = new Searcher(1);
+    const info = [];
+    const root = s._root;
+    let completed, last;
+    s._root = function (position, depth, ...args) {
+        if (depth === 1) return root.call(this, position, depth, ...args);
+        now = 50;
+        this.nodes += 1024;
+        this.qnodes += 41;
+        this.ttHits += 27;
+        this.cutoffs += 1;
+        this.requestStop();
+        return { moveLo: 0, moveHi: 0, score: 0 };
+    };
+    const result = s.search(p, { depth: 12, timeMs: 50, onInfo(snapshot) {
+        info.push(snapshot.depth);
+        last = snapshot;
+        completed = { ...snapshot };
+    } });
+    assert.deepEqual(info, [1]);
+    assert.deepEqual(last, completed);
+    assert.equal(result.depth, last.depth);
+    assert.equal(result.score, last.score);
+    assert.equal(result.moveLo, last.moveLo);
+    assert.equal(result.moveHi, last.moveHi);
+    assert.deepEqual(result.pv, last.pv);
+    assert.equal(result.timeMs, now);
+    assert.ok(result.timeMs > last.timeMs);
+    assert.ok(result.nodes > last.nodes);
+    assert.equal(result.nodes, s.nodes);
+    assert.equal(result.qnodes, s.qnodes);
+    assert.equal(result.ttHits, s.ttHits);
+    assert.equal(result.cutoffs, s.cutoffs);
+    assert.equal(result.nps, Math.round(result.nodes * 1000 / result.timeMs));
+});
+
+test('slow tablebase lookups respect the deadline even below 1024 nodes', t => {
+    let elapsed = 0, costly = true;
+    t.mock.method(performance, 'now', () => elapsed);
+    let equalScores = true;
+    const tablebase = { maxPieces: 4, probeScore() {
+        if (costly) elapsed += 10;
+        return equalScores ? { score: 0 } : null;
+    } };
+    const e = new Engine({ hashMb: 1, book: false, tablebase: false, evalFile: false });
+    e.searcher = new Searcher(1, undefined, { tablebase });
+    const fen = 'W:WKc3,Kg3:BKa7,Ke7';
+    e.setPosition(fen);
+    const first = e.search({ depth: 12, timeMs: 5 });
+    assert.equal(first.depth, 0);
+    assert.ok(e.legalMoves().includes(first.bestMove));
+    assert.ok(e.searcher.stop);
+    assert.equal(e.searcher.tbProbes, 16);
+    assert.ok(first.nodes < 1024);
+
+    e.searcher.clear();
+    elapsed = 0;
+    costly = false;
+    equalScores = false;
+    let completed;
+    const second = e.search({ depth: 12, timeMs: 5, onInfo(result) {
+        assert.equal(result.depth, 1);
+        completed = result;
+        costly = true;
+    } });
+    assert.ok(e.searcher.stop);
+    assert.equal(second.depth, 1);
+    assert.equal(second.moveLo, completed.moveLo);
+    assert.equal(second.moveHi, completed.moveHi);
+    assert.equal(second.score, completed.score);
+    assert.equal(e.fen(), fen);
+    assert.equal(e.position.historyPly(), 0);
+});
+
 test('quiet lone king draw shortcut agrees with all two-king tablebase positions', t => {
     const file = 'tablebases/endgames-compact/endgames-2.jstb3';
     if (!require('node:fs').existsSync(file)) return t.skip('Two-piece tablebase absent');

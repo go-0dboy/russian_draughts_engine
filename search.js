@@ -5,6 +5,7 @@ const { popcount } = require('./bitboard.js');
 const { MoveList, generateAllMoves, hasCapture } = require('./movegen.js');
 const { evaluate } = require('./evaluate.js');
 const { SearchPosition, TablebaseSearchPosition } = require('./position.js');
+const { REVERSIBLE_PLY_LIMIT, VALUE_TABLEBASE } = require('./tablebase.js');
 const { TranspositionTable, TT_EXACT, TT_LOWER, TT_UPPER } = require('./tt.js');
 const { resolveSearchParameters } = require('./search-params.js');
 const SEARCH_CONFIG = Object.freeze(require('./config/search-config.json'));
@@ -13,6 +14,8 @@ const MAX_PLY = 128;
 const CAPTURE_FLAG = 1 << 10;
 const PROMO_FLAG = 1 << 11;
 const MATE_BOUND = VALUE_MATE - MAX_PLY;
+const DISTANCE_SCORE_BOUND = VALUE_TABLEBASE - MAX_PLY - REVERSIBLE_PLY_LIMIT;
+const TABLEBASE_CLOCK_MASK = 15;
 const LONG_DIAGONAL = 0x11224488, LONG_CORNERS = 0x10000008;
 
 // Board keys intentionally ignore the draw clock for repetition detection.
@@ -47,6 +50,7 @@ class Searcher {
             && options.useSearchPosition !== false;
         this.cacheMoveScores = options.cacheMoveScores !== false;
         this.rootTtMove = options.rootTtMove === true;
+        this.rootPvFirst = options.rootPvFirst !== false && !this.tablebase;
         this.searchParameters = resolveSearchParameters({ ...SEARCH_CONFIG, ...options });
         Object.assign(this, this.searchParameters);
         this.quietOffer = options.quietOffer === true;
@@ -82,6 +86,7 @@ class Searcher {
         this.offersSearched = 0;
         this.lmrReductions = this.lmrResearches = 0;
         this.nodes = this.qnodes = this.ttHits = this.tbHits = this.cutoffs = 0;
+        this.tbProbes = 0;
         this.stop = false;
         this.rootOffset = options.rootOffset | 0;
         this.ttSalt = 0;
@@ -138,6 +143,7 @@ class Searcher {
         this.offersSearched = 0;
         this.lmrReductions = this.lmrResearches = 0;
         this.nodes = this.qnodes = this.ttHits = this.tbHits = this.cutoffs = 0;
+        this.tbProbes = 0;
         this.stop = Boolean(this.stopSignal && Atomics.load(this.stopSignal, 0));
         this.ttSalt = ttSalt | 0; this._newTTSearch();
         position.doMove64(lo, hi);
@@ -148,8 +154,11 @@ class Searcher {
                 ? -this._negamax(position, depth - 1, -VALUE_INFINITE, VALUE_INFINITE, 1, true, 0)
                 : -this._negamax(position, depth - 1, -alpha - 1, -alpha, 1, false, 0);
             if (!this.stop && !exact && score > alpha) {
-                score = -this._negamax(position, depth - 1, -VALUE_INFINITE, VALUE_INFINITE, 1, true, 0);
-                exact = true;
+                if (this.deadline !== Infinity && performance.now() >= this.deadline) this.stop = true;
+                else {
+                    score = -this._negamax(position, depth - 1, -VALUE_INFINITE, VALUE_INFINITE, 1, true, 0);
+                    exact = true;
+                }
             }
         } finally { position.undoMove(); }
         const elapsed = performance.now() - start;
@@ -172,25 +181,39 @@ class Searcher {
         const maxDepth = Math.min(MAX_PLY - 2, Math.max(1, options.depth || 64));
         const timeMs = options.timeMs ?? Infinity;
         this._configureForTime(timeMs);
+        const rootPvFirst = this.rootPvFirst && this.activeProfile === 'timed';
         this.deadline = Number.isFinite(timeMs) ? start + Math.max(1, timeMs) : Infinity;
+        const unstableTimeMs = Number.isFinite(timeMs) && Number.isFinite(options.unstableTimeMs)
+            && options.unstableTimeMs > Math.max(1, timeMs) ? options.unstableTimeMs : 0;
+        let timeExtended = false;
         this.offersSearched = 0;
         this.lmrReductions = this.lmrResearches = 0;
         this.nodes = this.qnodes = this.ttHits = this.tbHits = this.cutoffs = 0;
+        this.tbProbes = 0;
         this.stop = Boolean(this.stopSignal && Atomics.load(this.stopSignal, 0));
         this._newTTSearch(options.ttGeneration);
         let result = { moveLo: 0, moveHi: 0, score: 0, depth: 0, nodes: 0, pv: [] };
         let previousScore = 0, verified = false;
         for (let depth = 1; depth <= maxDepth; depth++) {
+            const previousLo = rootPvFirst ? result.moveLo : 0;
+            const previousHi = rootPvFirst ? result.moveHi : 0;
             const useAspiration = this.aspirationEnabled && depth >= this.aspirationMinDepth;
             let delta = useAspiration ? this.aspirationInitialWindow : VALUE_INFINITE;
             let alpha = Math.max(-VALUE_INFINITE, previousScore - delta);
             let beta = Math.min(VALUE_INFINITE, previousScore + delta);
             let iteration, retries = 0;
             while (true) {
-                iteration = this._root(position, depth, alpha, beta);
+                iteration = this._root(position, depth, alpha, beta, previousLo, previousHi);
                 if (this.stop) break;
                 if (iteration.score <= alpha || iteration.score >= beta) {
-                    if (++retries > this.aspirationMaxRetries) {
+                    if (this.deadline !== Infinity && performance.now() >= this.deadline) {
+                        this.stop = true;
+                        break;
+                    }
+                    // A newly found forced outcome lies far outside a heuristic window.
+                    const forcedOutcome = iteration.score >= DISTANCE_SCORE_BOUND && beta < DISTANCE_SCORE_BOUND
+                        || iteration.score <= -DISTANCE_SCORE_BOUND && alpha > -DISTANCE_SCORE_BOUND;
+                    if (++retries > this.aspirationMaxRetries || forcedOutcome) {
                         alpha = -VALUE_INFINITE; beta = VALUE_INFINITE;
                     } else {
                         if (iteration.score <= alpha) alpha = Math.max(-VALUE_INFINITE, alpha - delta);
@@ -213,7 +236,7 @@ class Searcher {
                 this.ttSalt ^= 0x51ec71;
                 this.lmr = false;
                 try {
-                    const check = this._root(position, depth, -VALUE_INFINITE, VALUE_INFINITE);
+                    const check = this._root(position, depth, -VALUE_INFINITE, VALUE_INFINITE, previousLo, previousHi);
                     if (!this.stop) iteration = check;
                 } finally {
                     this.lmr = true;
@@ -222,20 +245,41 @@ class Searcher {
             }
             previousScore = iteration.score;
             const elapsed = performance.now() - start;
+            if (unstableTimeMs && !timeExtended && !this.stop && depth >= 5 && depth < maxDepth
+                && elapsed >= timeMs * 0.5 && elapsed < timeMs && Math.abs(iteration.score) < MATE_BOUND
+                && (iteration.moveLo !== result.moveLo || iteration.moveHi !== result.moveHi)) {
+                this.deadline = start + unstableTimeMs;
+                timeExtended = true;
+            }
             result = { ...iteration, depth, nodes: this.nodes, qnodes: this.qnodes,
                 ttHits: this.ttHits, tbHits: this.tbHits, cutoffs: this.cutoffs, timeMs: elapsed,
                 nps: elapsed > 0 ? Math.round(this.nodes * 1000 / elapsed) : 0,
-                hashfull: this.tt.hashfull(), pv: this.stop && completedPv ? completedPv : this._getPv(0) };
+                hashfull: this.tt.hashfull(), pv: this.stop && completedPv ? completedPv : this._getPv(0),
+                ...(timeExtended ? { timeExtended: true } : {}) };
             if (options.onInfo) options.onInfo(result);
             // If every depth-1 child was resolved by the tablebase, the root
             // result is already exact and deeper iterative searches are redundant.
             if (depth === 1 && this.nodes > 0 && this.tbHits === this.nodes) break;
             if (this.stop || Math.abs(result.score) >= MATE_BOUND || performance.now() >= this.deadline) break;
         }
-        return result;
+        if (result.depth) {
+            const elapsed = performance.now() - start;
+            return { ...result, nodes: this.nodes, qnodes: this.qnodes, ttHits: this.ttHits,
+                tbHits: this.tbHits, cutoffs: this.cutoffs, timeMs: elapsed,
+                nps: elapsed > 0 ? Math.round(this.nodes * 1000 / elapsed) : 0 };
+        }
+        const list = this.lists[0];
+        generateAllMoves(position, position.sideToMove, list);
+        const lo = list.count ? list.lo[0] : 0, hi = list.count ? list.hi[0] : 0;
+        const elapsed = performance.now() - start;
+        return { moveLo: lo, moveHi: hi, score: list.count ? 0 : -VALUE_MATE,
+            depth: 0, pv: list.count ? [{ lo, hi }] : [], timeMs: elapsed,
+            nodes: this.nodes, qnodes: this.qnodes, ttHits: this.ttHits, tbHits: this.tbHits,
+            cutoffs: this.cutoffs, nps: elapsed > 0 ? Math.round(this.nodes * 1000 / elapsed) : 0,
+            hashfull: this.tt.hashfull() };
     }
 
-    _root(position, depth, alpha, beta) {
+    _root(position, depth, alpha, beta, previousLo, previousHi) {
         const alphaOrig = alpha;
         const list = this.lists[0];
         generateAllMoves(position, position.sideToMove, list);
@@ -247,7 +291,7 @@ class Searcher {
         const ttLo = hit >= 0 ? (rootEntry ? rootEntry.moveLo : this.tt.shared ? 0 : this.tt.moveLo[hit]) : 0;
         const ttHi = hit >= 0 ? (rootEntry ? rootEntry.moveHi : this.tt.shared ? 0 : this.tt.moveHi[hit]) : 0;
         const policy = this.policy?.probe(position) || null;
-        this._order(list, ttLo, ttHi, 0, policy?.lo || 0, policy?.hi || 0, -1);
+        this._order(list, previousLo || ttLo, previousLo ? previousHi : ttHi, 0, policy?.lo || 0, policy?.hi || 0, -1);
         if (this.rootOffset && list.count > 1) {
             const selected = (this.rootOffset * 3 + depth) % list.count;
             let value = list.lo[0]; list.lo[0] = list.lo[selected]; list.lo[selected] = value;
@@ -260,8 +304,10 @@ class Searcher {
             let score = i === 0
                 ? -this._negamax(position, depth - 1, -beta, -alpha, 1, true, 0)
                 : -this._negamax(position, depth - 1, -alpha - 1, -alpha, 1, false, 0);
-            if (i !== 0 && score > alpha && score < beta)
-                score = -this._negamax(position, depth - 1, -beta, -alpha, 1, true, 0);
+            if (!this.stop && i !== 0 && score > alpha && score < beta) {
+                if (this.deadline !== Infinity && performance.now() >= this.deadline) this.stop = true;
+                else score = -this._negamax(position, depth - 1, -beta, -alpha, 1, true, 0);
+            }
             position.undoMove();
             if (this.stop) break;
             if (score > best) { best = score; bestLo = lo; bestHi = hi; }
@@ -282,12 +328,22 @@ class Searcher {
             || this.stopSignal && Atomics.load(this.stopSignal, 0))) this.stop = true;
         if (this.stop) return 0;
         if (position.reversiblePly >= 8 && position.isRepetition(3)) return 0;
-        if (position.reversiblePly >= 30) return 0;
+        if (position.reversiblePly >= REVERSIBLE_PLY_LIMIT) {
+            const list = this.lists[ply];
+            generateAllMoves(position, position.sideToMove, list);
+            return list.count === 0 ? -VALUE_MATE + ply : 0;
+        }
         if (this.tablebase) {
             const pieceTotal = position.pieceTotal !== undefined ? position.pieceTotal
                 : position.pieceCount ? position.pieceCount[0] + position.pieceCount[1]
                 : popcount(position.allPieces());
             if (pieceTotal <= this.tablebaseMaxPieces) {
+                // A compressed probe can cost much more than a normal node.
+                if (this.deadline !== Infinity && (++this.tbProbes & TABLEBASE_CLOCK_MASK) === 0
+                    && performance.now() >= this.deadline) {
+                    this.stop = true;
+                    return 0;
+                }
                 if (this.tablebase.probeScore) {
                     const probe = this.tablebase.probeScore(position, ply);
                     if (probe) { this.tbHits++; return probe.score; }
@@ -562,7 +618,12 @@ class Searcher {
     }
 }
 
-function toTT(value, ply) { return value >= MATE_BOUND ? value + ply : value <= -MATE_BOUND ? value - ply : value; }
-function fromTT(value, ply) { return value >= MATE_BOUND ? value - ply : value <= -MATE_BOUND ? value + ply : value; }
+// Convert distances from the root to distances from the stored node.
+function toTT(value, ply) {
+    return value >= DISTANCE_SCORE_BOUND ? value + ply : value <= -DISTANCE_SCORE_BOUND ? value - ply : value;
+}
+function fromTT(value, ply) {
+    return value >= DISTANCE_SCORE_BOUND ? value - ply : value <= -DISTANCE_SCORE_BOUND ? value + ply : value;
+}
 
 module.exports = { Searcher, MAX_PLY, toTT, fromTT, SEARCH_CONFIG };

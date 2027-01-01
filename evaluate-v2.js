@@ -2,16 +2,14 @@
 
 const { WHITE, IDX_WHITE_MAN, IDX_WHITE_KING, IDX_BLACK_MAN, IDX_BLACK_KING,
     NORTH_WEST, NORTH_EAST, SOUTH_WEST, SOUTH_EAST, squareRow, squareCol } = require('./types.js');
-const { SQUARE_BB, NEIGHBORS, KING_RAYS, popcount, lsb } = require('./bitboard.js');
+const { SQUARE_BB, NEIGHBORS, MAN_STEPS, KING_RAYS, popcount, lsb } = require('./bitboard.js');
 const { evaluateWhite } = require('./evaluate.js');
 const DEFAULT_PARAMS = Object.freeze(require('./config/eval-v2-params.json'));
 
-const MAN_STEPS = new Uint32Array(64);
 const FORWARD_CONE = new Uint32Array(64);
 for (let color = 0; color < 2; color++) for (let s = 0; s < 32; s++) {
     const dirs = color === WHITE ? [NORTH_WEST, NORTH_EAST] : [SOUTH_WEST, SOUTH_EAST];
-    let steps = 0, cone = 0, frontier = SQUARE_BB[s];
-    for (const d of dirs) { const to = NEIGHBORS[s * 4 + d]; if (to >= 0) steps |= SQUARE_BB[to]; }
+    let cone = 0, frontier = SQUARE_BB[s];
     for (let distance = 0; distance < 7; distance++) {
         let next = 0, bb = frontier;
         while (bb) {
@@ -20,7 +18,6 @@ for (let color = 0; color < 2; color++) for (let s = 0; s < 32; s++) {
         }
         cone |= next; frontier = next;
     }
-    MAN_STEPS[color * 32 + s] = steps >>> 0;
     FORWARD_CONE[color * 32 + s] = cone >>> 0;
 }
 

@@ -9,13 +9,13 @@ const { sha256 } = require('./sprt-match');
 
 const evalFile = 'models/eval-strategic-domain-v1.json';
 const tablebaseFile = 'tablebases/endgames-compact/tablebases.json';
-// Simulate the timed policy with no clock cutoff, keeping depth comparable.
-const timed = { maxExtensions: 0, lmrMinDepth: config.timedLmrMinDepth,
-    lmrMoveIndex: config.timedLmrMoveIndex };
+// Select the timed policy independently of the deadline.
+const timed = { profile: 'timed' };
 const profiles = {
     timed,
     noLmr: { ...timed, lmr: false },
-    extensions: { ...timed, maxExtensions: config.maxExtensions },
+    extensions: { profile: 'fixed', lmrMinDepth: config.timedLmrMinDepth,
+        lmrMoveIndex: config.timedLmrMoveIndex },
     noTT: { ...timed, useTT: false },
     natural: timed,
     fixed: {},

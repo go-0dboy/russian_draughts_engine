@@ -2,7 +2,8 @@
 
 const { WHITE, BLACK, IDX_WHITE_MAN, IDX_WHITE_KING, IDX_BLACK_MAN, IDX_BLACK_KING,
     NORTH_WEST, NORTH_EAST, SOUTH_WEST, SOUTH_EAST, squareRow, squareCol } = require('./types.js');
-const { SQUARE_BB, NEIGHBORS, KING_RAYS, popcount, lsb } = require('./bitboard.js');
+const { SQUARE_BB, NEIGHBORS, MAN_STEPS, popcount, lsb } = require('./bitboard.js');
+const { kingQuietBB } = require('./movegen.js');
 const { createPsqtEvaluator, validateParams: validatePsqt } = require('./evaluate-psqt.js');
 
 const FORMAT = 'js-russian-draughts-strategic-v1';
@@ -21,7 +22,7 @@ const CENTER = new Uint8Array(32);
 // at every evaluated leaf. These masks leave feature values/order unchanged.
 const ADJACENT = new Uint32Array(32);
 let CENTER_MASK = 0;
-const MAN_STEPS = new Uint32Array(64), FORWARD_CONE = new Uint32Array(64);
+const FORWARD_CONE = new Uint32Array(64);
 
 for (let square = 0; square < 32; square++) {
     const row = squareRow(square), col = squareCol(square);
@@ -34,10 +35,7 @@ for (let square = 0; square < 32; square++) {
 }
 for (let color = 0; color < 2; color++) for (let square = 0; square < 32; square++) {
     const directions = color === WHITE ? [NORTH_WEST, NORTH_EAST] : [SOUTH_WEST, SOUTH_EAST];
-    let steps = 0, cone = 0, frontier = SQUARE_BB[square];
-    for (const direction of directions) {
-        const to = NEIGHBORS[square * 4 + direction]; if (to >= 0) steps |= SQUARE_BB[to];
-    }
+    let cone = 0, frontier = SQUARE_BB[square];
     for (let distance = 0; distance < 7; distance++) {
         let next = 0, bb = frontier;
         while (bb) {
@@ -48,7 +46,6 @@ for (let color = 0; color < 2; color++) for (let square = 0; square < 32; square
         }
         cone |= next; frontier = next;
     }
-    MAN_STEPS[color * 32 + square] = steps >>> 0;
     FORWARD_CONE[color * 32 + square] = cone >>> 0;
 }
 
@@ -97,10 +94,9 @@ function sideFeatures(position, color, out) {
     bb = kings;
     while (bb) {
         const square = lsb(bb); bb &= bb - 1;
-        for (let direction = 0; direction < 4; direction++) for (const to of KING_RAYS[square][direction]) {
-            if (occupied & SQUARE_BB[to]) break;
-            out[1]++; if (CENTER[to]) out[5] += 0.25;
-        }
+        const destinations = kingQuietBB(square, occupied);
+        out[1] += popcount(destinations);
+        out[5] += 0.25 * popcount(destinations & CENTER_MASK);
     }
     out[10] = Math.abs(left - right);
     out[11] = largestGroup(own);

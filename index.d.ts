@@ -14,6 +14,8 @@ export interface SearchTuningOptions {
     timedLmrMoveIndex?: number;
     cacheMoveScores?: boolean;
     rootTtMove?: boolean;
+    /** Use the previous iteration's best move first in timed searches without tablebases. Default true. */
+    rootPvFirst?: boolean;
     useSearchPosition?: boolean;
     /** Diagnostic ablation only; leave enabled for ordinary play. */
     useTT?: boolean;
@@ -32,6 +34,8 @@ export interface EngineOptions {
 export interface SearchOptions {
     depth?: number;
     timeMs?: number;
+    /** Experimental single-thread deadline in milliseconds from search start after a late best-move change. */
+    unstableTimeMs?: number;
     threads?: number;
     mode?: 'lazy' | 'root';
     shared?: boolean;
@@ -50,6 +54,7 @@ export interface SearchInfo {
     bestMove?: string;
     score: number;
     depth: number;
+    timeExtended?: true;
     nodes: number;
     qnodes?: number;
     timeMs: number;

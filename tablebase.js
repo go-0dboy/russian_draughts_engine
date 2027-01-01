@@ -12,6 +12,13 @@ const REVERSIBLE_PLY_LIMIT = 30;
 const RULES_REVISION = 2;
 const VALUE_TABLEBASE = VALUE_MATE - 1000;
 
+function scoreWdl(wdl, dtm, position, ply = 0) {
+    if (wdl === 0) return 0;
+    if (wdl < 0 && dtm === 0) return -VALUE_MATE + ply;
+    if (dtm > REVERSIBLE_PLY_LIMIT - position.reversiblePly) return null;
+    return wdl * (VALUE_TABLEBASE - dtm - ply);
+}
+
 function hashBoards(b0, b1, b2, b3, side) {
     let hash = (0x811C9DC5 ^ side) >>> 0;
     hash = Math.imul(hash ^ b0, 0x01000193);
@@ -130,13 +137,7 @@ class EndgameTablebase {
     }
 
     scoreAt(index, position, ply = 0) {
-        const wdl = this.data.wdl[index];
-        const dtm = this.data.dtm[index];
-        if (wdl === 0) return 0;
-        if (wdl < 0 && dtm === 0) return -VALUE_MATE + ply;
-        const remaining = REVERSIBLE_PLY_LIMIT - position.reversiblePly;
-        if (dtm > remaining) return null;
-        return wdl > 0 ? VALUE_TABLEBASE - dtm : -VALUE_TABLEBASE + dtm;
+        return scoreWdl(this.data.wdl[index], this.data.dtm[index], position, ply);
     }
 
     probeScore(position, ply = 0) {
@@ -148,4 +149,4 @@ class EndgameTablebase {
 }
 
 module.exports = { MAGIC, FORMAT_VERSION, HEADER_SIZE, RECORD_SIZE, REVERSIBLE_PLY_LIMIT, RULES_REVISION,
-    VALUE_TABLEBASE, hashBoards, positionPieceCount, TablebaseIndex, parseTablebase, EndgameTablebase };
+    VALUE_TABLEBASE, scoreWdl, hashBoards, positionPieceCount, TablebaseIndex, parseTablebase, EndgameTablebase };

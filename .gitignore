@@ -27,6 +27,7 @@ tablebases/endgames-compact/*
 !tablebases/endgames-compact/tablebases.verify.json
 !tablebases/endgames-compact/endgames-[1-4].jstb3
 release-gates.large.json
+release-gates.local.json
 release-gates.strategic-deep.json
 models/nnue/nnue-sweep-v2.json
 models/nnue/review-smoke-*/

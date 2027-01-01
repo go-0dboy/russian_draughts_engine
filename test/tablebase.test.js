@@ -5,18 +5,20 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { Engine } = require('../engine.js');
 const { parsePosition } = require('../notation.js');
-const { Searcher } = require('../search.js');
+const { Searcher, toTT, fromTT } = require('../search.js');
 const { move64ToString } = require('../movegen.js');
 const { verifyTablebase } = require('../tools/verify-tablebase.js');
 const { buildTablebase, encodeTablebase } = require('../tools/build-tablebase.js');
-const { parseTablebase } = require('../tablebase.js');
+const { EndgameTablebase, parseTablebase, VALUE_TABLEBASE } = require('../tablebase.js');
 const { TablebaseSet, denseSlotCount, rankSquares, unrankSquares,
     sha256FileSync } = require('../tablebase-set.js');
 const { buildDenseShard, parseArgs: parseLargeArgs,
     estimateDenseSet } = require('../tools/build-tablebase-set.js');
 const { verifySet } = require('../tools/verify-tablebase-set.js');
 const { packSet } = require('../tools/pack-tablebases.js');
+const { plan } = require('../tools/tablebase-resources.js');
 
 const filename = path.join(__dirname, '..', 'tablebases', 'endgames-compact', 'tablebases.json');
 
@@ -63,6 +65,48 @@ test('search uses tablebase and respects the 15-move safety bound', () => {
     tablebase.close();
 });
 
+test('tablebase distance includes the search path and is relative to the TT node when stored', () => {
+    const compact = TablebaseSet.load(filename);
+    try {
+        const legacy = new EndgameTablebase(buildTablebase(2).data);
+        const win = parsePosition('W:Wc3:Bb4');
+        const loss = parsePosition('B:Wc3:Ba5');
+        for (const tablebase of [compact, legacy]) {
+            for (const [position, expectedWdl] of [[win, 1], [loss, -1]]) {
+                const local = tablebase.probeScore(position);
+                assert.equal(local.wdl, expectedWdl);
+                assert.ok(local.dtm > 0);
+                assert.equal(local.score, expectedWdl * (VALUE_TABLEBASE - local.dtm));
+                const searched = tablebase.probeScore(position, 7);
+                assert.equal(searched.score, local.score - expectedWdl * 7);
+                assert.equal(toTT(searched.score, 7), local.score);
+                assert.equal(fromTT(toTT(searched.score, 7), 11), local.score - expectedWdl * 11);
+            }
+        }
+    } finally { compact.close(); }
+});
+
+test('search prefers the shortest tabular win and longest defense', async () => {
+    const engine = new Engine({ book: false, evalFile: false, tablebaseFile: filename, hashMb: 2 });
+    try {
+        for (const [fen, best, expected] of [
+            ['W:Wf4,g3,Kf2:Bg7,h4', 'f2-g1', VALUE_TABLEBASE - 3],
+            ['B:Wb2,a5:Bc5,b6,Kc7', 'c7-b8', VALUE_TABLEBASE - 3],
+            ['B:WKh4,g1:Ba7,g5', 'g5-f4', -VALUE_TABLEBASE + 10],
+        ]) {
+            engine.setPosition(fen);
+            engine.searcher.clear();
+            const results = [engine.search({ depth: 5 })];
+            for (const mode of ['root', 'lazy'])
+                results.push(await engine.searchParallel({ mode, threads: 2, depth: 5 }));
+            for (const result of results) {
+                assert.equal(result.bestMove, best);
+                assert.equal(result.score, expected);
+            }
+        }
+    } finally { await engine.close(); }
+});
+
 test('dense index ranks positions bijectively through six pieces', () => {
     for (let pieces = 1; pieces <= 6; pieces++) {
         const combinations = denseSlotCount(pieces) / (4 ** pieces) / 2;
@@ -79,6 +123,22 @@ test('large builder accepts five and six pieces and reports safe exact sizes', (
     const estimate = estimateDenseSet(6);
     assert.equal(estimate.shards.at(-1).slots, 7423524864);
     assert.ok(Number.isSafeInteger(estimate.shards.at(-1).bytes));
+});
+
+test('adaptive planning selects RAM or disk using the canonical working size', () => {
+    const server = plan({ maxPieces: 7 }, { memoryMiB: 27903, cpus: 9 });
+    const [six, seven] = server.levels.slice(-2);
+    assert.equal(server.memoryMiB, 22322);
+    assert.equal(six.canonicalSlots, 3711762432);
+    assert.equal(six.mode, 'ram');
+    assert.ok(six.ramMiB < 15000);
+    assert.equal(seven.mode, 'disk');
+    assert.ok(seven.peakBuildMiB > 400000);
+    const limited = plan({ maxPieces: 6, memory: '32' }, { memoryMiB: 80, cpus: 32 });
+    assert.equal(limited.levels[5].mode, 'disk');
+    assert.ok(limited.levels[5].workers < 32);
+    assert.ok(limited.levels[5].minimumMiB <= 32);
+    assert.throws(() => plan({ maxPieces: 12 }), /1–11/);
 });
 
 test('dense shard can be loaded from a local or remote manifest', async t => {
@@ -127,6 +187,46 @@ test('dense shard can be loaded from a local or remote manifest', async t => {
 
     const packed = packSet(twoManifestFile, path.join(directory, 'packed'));
     assert.equal(verifySet(packed.manifest).edges, verifySet(twoManifestFile).edges);
+    for (const source of [twoManifestFile, packed.manifest]) {
+        const checkpointFile = path.join(path.dirname(source), 'verification.progress.json');
+        const interrupted = new Error('verification interrupted after checkpoint');
+        assert.throws(() => verifySet(source, { checkpointFile, checkpointIntervalMs: 0,
+            onCheckpoint() { throw interrupted; } }), interrupted);
+        const snapshot = fs.readFileSync(checkpointFile, 'utf8');
+        const { state } = JSON.parse(snapshot);
+        assert.equal(state.shards.length, 1);
+        assert.equal(state.current.nextSlot, 4096);
+        assert.ok(state.current.edges > 0);
+        const original = fs.readFileSync(source);
+        const messages = [];
+        const resume = () => verifySet(source, { checkpointFile, onProgress: msg => messages.push(msg) });
+        const complete = verifySet(source);
+        assert.deepEqual(resume(), complete);
+        assert.ok(messages.some(msg => msg.includes('verified shard resumed')));
+        assert.ok(messages.some(msg => msg.includes('resume slot 4096')));
+
+        const lowerFile = path.join(path.dirname(source), complete.shards[0].file);
+        const lowerBytes = fs.readFileSync(lowerFile), damaged = Buffer.from(lowerBytes);
+        damaged[damaged.length - 1] ^= 1;
+        fs.writeFileSync(lowerFile, damaged);
+        try { assert.throws(resume, /SHA-256 mismatch/); }
+        finally { fs.writeFileSync(lowerFile, lowerBytes); }
+
+        messages.length = 0;
+        fs.writeFileSync(source, original.toString() + '\n');
+        try {
+            assert.deepEqual(resume(), verifySet(source));
+            assert.ok(messages.some(msg => msg.includes('checkpoint incompatible')));
+            assert.ok(!messages.some(msg => msg.includes('resumed') || msg.includes('resume slot')));
+        } finally { fs.writeFileSync(source, original); }
+
+        const damagedCheckpoint = JSON.parse(snapshot);
+        damagedCheckpoint.state.current.edges++;
+        fs.writeFileSync(checkpointFile, JSON.stringify(damagedCheckpoint));
+        messages.length = 0;
+        assert.deepEqual(resume(), complete);
+        assert.ok(messages.some(msg => msg.includes('checkpoint incompatible or damaged')));
+    }
     const dense = TablebaseSet.load(twoManifestFile);
     for (const mode of ['memory', 'paged']) {
         const compact = TablebaseSet.load(packed.manifest, { mode, verify: true });

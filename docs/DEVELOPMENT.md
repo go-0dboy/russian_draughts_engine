@@ -4,16 +4,20 @@
 
 ## Статус
 
-Оптимизация 2026-09-09: предвычисленные маски strategic evaluation, max-heap
-отбора дебютов, буферы policy-fit и исправленный parallel gate v3.
-Параметры/модели/базы не менялись; методика, проверки и ограничения замеров —
-в [PERFORMANCE.md](PERFORMANCE.md). Threads остаётся закрытым до нового gate.
+Актуальные версии, настройки и результаты тестов собраны в
+[снимке проекта](PROJECT_STATUS.md). В рабочем коде после v0.4.3
+ускорены горячие участки JS и упорядочивание корня поиска по времени,
+уточнены DTM и контроль дедлайна, добавлены режим disk для расчёта баз
+и контрольные точки полной проверки. В протоколе закрыт Threads,
+в игровой оценке используется Strategic Domain.
+
+Таблица ниже хранит также результаты исторических приёмок.
 
 | Подсистема | Статус | Gate |
 |---|---|---|
 | Полный PDN replay | готово | 109 617/109 617 партий |
 | Tactical suite | готово | baseline 11/11, включая полный бой дамки |
-| Versioned evaluation | готово | `config/eval-params.json`, version 1 |
+| Versioned evaluation | готово | Активный `models/eval-strategic-domain-v1.json`; `config/eval-params.json` служит запасной конфигурацией |
 | Texel tuning | эксперимент | holdout +2.04%, tactical 9/10 — отклонён |
 | PDN validation split | готово | modulo 10, fold 0 |
 | Deep-search/self-play targets | пересчитаны | rules-v2: 60 000 train, 5 240 deduplicated validation |
@@ -46,9 +50,9 @@
 | Book/Eval/Tablebase/Threads в протоколе | fail-closed | Book, strategic Eval и 4-piece TB открыты; NNUE/Threads закрыты |
 | Extended book SPRT | принят H1 | против прежней книги: 383–667–312/1362, LLR 2.995, SHA-256 bound |
 | Чистая release-сборка | готово | whitelist, deterministic buildId, API/CLI smoke, SHA-256 manifest |
-| Code audit/refactor | готово | 89 JS-файлов, static gate 0 warnings |
-| Endgame tablebase 1–3 | готово | rules revision 2, 536 632 позиций, 3 275 846 edges, exhaustive WDL/DTM pass |
-| Sharded tablebase 4+ | готова инфраструктура | dense perfect index, resume, paged I/O, local/HTTP catalogs |
+| Code audit/refactor | готово | `npm run audit:code` |
+| Компактная база 1–4 | включена в публичную поставку | 14 722 180 позиций и 97 047 626 переходов |
+| Базы 5+ | расширение отдельным каталогом | RAM/disk расчёт, возобновляемая проверка, страничное чтение, локальный и HTTP-каталог |
 
 ## Инварианты горячего пути
 
@@ -93,7 +97,8 @@ unit tests, perft и PDN replay. Tablebase: verify только при изме�
    Устройство и команды: [PARALLEL.md](PARALLEL.md).
    Этап диагностики завершён: 240 сравнений; без LMR оценки на depth 11–12
    совпали, при LMR есть расхождения; отдельно проверен размер private TT.
-   Результаты: [отчёт этапа 1](../reports/parallel-diagnosis-stage1-2026-09-12.md).
+   Сводка в [журнале решений](STRENGTH_DECISIONS.md#62-потоки).
+   Исходный локальный отчёт хранится в `reports/parallel-diagnosis-stage1-2026-09-12.md`.
    Инструмент этапа 2 готов: [парные fixed-time матчи](PARALLEL_MATCH.md),
    сохранение каждой партии, resume/расширение лимита и парная статистика.
    На исторической выборке Lazy набрал 51,45%, Root 49,25%. В новых кампаниях

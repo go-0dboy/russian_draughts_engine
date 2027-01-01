@@ -25,4 +25,15 @@ function loadReleaseGates(filename = path.join(__dirname, 'release-gates.json'))
     }
 }
 
-module.exports = { EMPTY_GATES, loadReleaseGates };
+function loadRuntimeGates(root = __dirname) {
+    const gates = loadReleaseGates(path.join(root, 'release-gates.json'));
+    const overrides = loadReleaseGates(path.join(root, 'release-gates.local.json'));
+    const tablebase = overrides.tablebase;
+    if (tablebase.enabled && tablebase.file && tablebase.kind === 'set-v2'
+        && Number.isInteger(tablebase.maxPieces) && tablebase.maxPieces >= gates.tablebase.maxPieces
+        && fs.existsSync(path.resolve(root, tablebase.file)))
+        return { ...gates, tablebase };
+    return gates;
+}
+
+module.exports = { EMPTY_GATES, loadReleaseGates, loadRuntimeGates };

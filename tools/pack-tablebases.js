@@ -28,7 +28,7 @@ function writeShard(directory, pieces, width, values, sourceSha256) {
     const temporary = filename + '.tmp';
     const slots = denseSlotCount(pieces) / 2;
     const blocks = Math.ceil(slots / BLOCK_SLOTS);
-    const header = Buffer.alloc(COMPACT_HEADER_SIZE + (blocks + 1) * 8);
+    const header = Buffer.alloc(COMPACT_HEADER_SIZE);
     header.write(COMPACT_MAGIC, 0, 8, 'ascii');
     header.writeUInt32LE(3, 8);
     header.writeUInt32LE(pieces, 12);
@@ -37,21 +37,35 @@ function writeShard(directory, pieces, width, values, sourceSha256) {
     header.writeBigUInt64LE(BigInt(slots), 24);
     header.writeUInt32LE(RULES_REVISION, 32);
     header.writeUInt32LE(REVERSIBLE_PLY_LIMIT, 36);
-    let offset = header.length, block = 0;
+    let offset = header.length + (blocks + 1) * 8, block = 0, indexed = 0;
+    const index = Buffer.allocUnsafe(8192);
+    let used = 0;
     const fd = fs.openSync(temporary, 'wx');
     try {
         try {
+            function flushIndex() {
+                writeExactly(fd, index.subarray(0, used), COMPACT_HEADER_SIZE + indexed);
+                indexed += used;
+                used = 0;
+            }
+            function addOffset() {
+                index.writeBigUInt64LE(BigInt(offset), used);
+                used += 8;
+                if (used === index.length) flushIndex();
+            }
             for (const raw of values) {
                 if (raw.length !== Math.min(BLOCK_SLOTS, slots - block * BLOCK_SLOTS) * width || block >= blocks)
                     throw new Error('Wrong compact block size or count');
                 const compressed = deflateRawSync(raw, { level: 6 });
                 const payload = compressed.length < raw.length ? compressed : raw;
-                header.writeBigUInt64LE(BigInt(offset), COMPACT_HEADER_SIZE + block++ * 8);
+                addOffset();
+                block++;
                 writeExactly(fd, payload, offset);
                 offset += payload.length;
             }
             if (block !== blocks) throw new Error('Incomplete compact shard');
-            header.writeBigUInt64LE(BigInt(offset), COMPACT_HEADER_SIZE + block * 8);
+            addOffset();
+            if (used) flushIndex();
             writeExactly(fd, header, 0);
             fs.fsyncSync(fd);
         } finally { fs.closeSync(fd); }
@@ -96,32 +110,34 @@ function packLegacy(filename, directory, hash) {
     });
 }
 
-function packDense(filename, directory, entry) {
-    const source = DenseTablebaseShard.load(filename, { mode: 'paged', cacheMb: 256 });
+function packDense(filename, directory, entry, options) {
+    const source = DenseTablebaseShard.load(filename, { mode: 'paged', cacheMb: Math.max(1, options.cacheMb ?? 256) });
     try {
         const pieces = source.pieceCount, { records } = source;
         if (pieces !== entry.pieces) throw new Error(`Dense piece count mismatch: ${filename}`);
         const variants = 4 ** pieces, count = source.header.slots / 2;
         const square = new Uint8Array(pieces), reflected = new Uint8Array(pieces);
-        const swapAssignment = new Uint32Array(variants);
-        for (let a = 0; a < variants; a++) {
-            let digits = a, other = 0;
-            for (let i = 0; i < pieces; i++) {
-                other = 4 * other + ((digits % 4) ^ 2);
-                digits = Math.floor(digits / 4);
-            }
-            swapAssignment[a] = other;
-        }
+        // Reversing the order of 2-bit digits rotates the occupied squares.
+        // Swap the bits back within each digit, then toggle their color bit.
+        const shift = 32 - 2 * pieces, colorMask = 0xAAAAAAAA >>> shift;
         function* blocks(width) {
             const raw = Buffer.allocUnsafe(BLOCK_SLOTS * width);
             let offset = 0;
+            let nextProgress = performance.now() + 15000;
             for (let rank = 0; rank < count / variants; rank++) {
+                if (options.onProgress && rank % 256 === 0 && performance.now() >= nextProgress) {
+                    options.onProgress(`pack ${pieces} pieces | ${(100 * rank * variants / count).toFixed(2)}%`);
+                    nextProgress = performance.now() + 15000;
+                }
                 unrankSquares(rank, pieces, square);
                 for (let i = 0; i < pieces; i++) reflected[i] = 31 - square[pieces - 1 - i];
                 const mirrorRank = rankSquares(reflected);
                 for (let a = 0; a < variants; a++) {
                     const slot = 2 * (rank * variants + a);
-                    const mirror = 2 * (mirrorRank * variants + swapAssignment[a]) + 1;
+                    const reversed = reverseBits(a);
+                    const digits = ((reversed & 0x55555555) << 1) | ((reversed >>> 1) & 0x55555555);
+                    const assignment = (digits >>> shift) ^ colorMask;
+                    const mirror = 2 * (mirrorRank * variants + assignment) + 1;
                     const code = records.getCode(slot), dtm = records.getDtm(slot);
                     if (code !== records.getCode(mirror) || dtm !== records.getDtm(mirror))
                         throw new Error(`Dense color symmetry mismatch at slot ${slot}`);
@@ -142,11 +158,11 @@ function packDense(filename, directory, entry) {
     } finally { source.close(); }
 }
 
-function packSet(source, directory) {
+function packSet(source, directory, options = {}) {
     source = path.resolve(source);
     directory = path.resolve(directory);
     const manifest = parseManifest(JSON.parse(fs.readFileSync(source, 'utf8')), source);
-    const checked = TablebaseSet.load(source, { verify: true, mode: 'paged' });
+    const checked = TablebaseSet.load(source, { verify: true, mode: 'paged', cacheMb: options.cacheMb });
     checked.close();
     const coverage = new Set();
     for (const shard of manifest.shards)
@@ -162,7 +178,10 @@ function packSet(source, directory) {
             const legacy = packLegacy(filename, directory, entry.sha256);
             if (legacy.length !== entry.maxPieces) throw new Error('Legacy piece count mismatch');
             shards.push(...legacy);
-        } else if (entry.format === 'dense-v2') shards.push(packDense(filename, directory, entry));
+        } else if (entry.format === 'dense-v2') {
+            options.onProgress?.(`pack ${entry.pieces} pieces`);
+            shards.push(packDense(filename, directory, entry, options));
+        }
         else throw new Error(`Unexpected source shard format ${entry.format}`);
     }
     const result = path.join(directory, 'tablebases.json');

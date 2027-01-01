@@ -34,6 +34,16 @@ function normalize(input = {}) {
         elo0: -5, elo1: 20, alpha: 0.05, beta: 0.05, shared: true, tablebase: true,
         lazySharedGeneration: false, baselineLazy: false, pairWorkers: 1,
         pdn: path.join(ROOT, 'data/pdn/russian2012.pdn'), ...input };
+    if (o.clockMs !== undefined || o.incrementMs !== undefined) {
+        if (!Number.isSafeInteger(o.clockMs) || o.clockMs <= 0
+            || o.incrementMs !== undefined && (!Number.isSafeInteger(o.incrementMs) || o.incrementMs < 0)
+            || input.timeMs !== undefined)
+            throw new Error('Expected positive clock-ms and nonnegative increment-ms without time-ms');
+        o.incrementMs ??= 0;
+    }
+    if (o.extendUnstableTime !== undefined && (o.extendUnstableTime !== true || !o.clockMs || o.threads !== 1
+        || o.candidateEvalFile || o.selectiveV1 || o.freshBounds || o.baselineLazy || o.lazySharedGeneration))
+        throw new Error('extend-unstable-time requires clocked single-thread matches and identical evaluation');
     if (o.fixedConfirmation && o.maxGames !== 800) throw Error("Fixed confirmation requires 800 games");
     const custom = o.baselineSearch !== undefined || o.candidateSearch !== undefined;
     if (custom) {
@@ -53,7 +63,7 @@ function normalize(input = {}) {
             o[side] = {...opts};
         }
     }
-    for (const [key, min, max] of [['threads', custom || o.candidateEvalFile || o.selectiveV1 || o.freshBounds ? 1 : 2, 32], ['maxGames', 2, 100000], ['depth', 1, 126],
+    for (const [key, min, max] of [['threads', custom || o.clockMs || o.candidateEvalFile || o.selectiveV1 || o.freshBounds ? 1 : 2, 32], ['maxGames', 2, 100000], ['depth', 1, 126],
         ['maxPly', 1, 300], ['hashMb', 1, 1024], ['batchSize', 1, 256], ['warmDepth', 0, 12],
         ['openingPly', 1, 100], ['seed', 0, 2147483647], ['pairWorkers', 1, 32]])
         if (!Number.isInteger(o[key]) || o[key] < min || o[key] > max) throw new Error('Invalid ' + key);
@@ -76,7 +86,10 @@ function normalize(input = {}) {
             throw new Error('Evaluation comparison requires --threads 1 and identical search settings');
         o.candidateEvalFile = path.resolve(o.candidateEvalFile);
     }
-    o.outputDir = path.resolve(o.outputDir || path.join(ROOT, `reports/parallel-matches/${o.mode}-t${o.threads}-ms${o.timeMs}`));
+    if (o.clockMs && o.clockMs + o.maxPly * o.incrementMs > Number.MAX_SAFE_INTEGER)
+        throw new Error('Clock can exceed the safe integer range');
+    const control = o.clockMs ? `clock-${o.clockMs}+${o.incrementMs}` : `ms${o.timeMs}`;
+    o.outputDir = path.resolve(o.outputDir || path.join(ROOT, `reports/parallel-matches/${o.mode}-t${o.threads}-${control}`));
     return o;
 }
 
@@ -110,7 +123,14 @@ async function provenance(o, engine) {
     const parameters = Object.fromEntries(['mode', 'threads', 'timeMs', 'maxPly', 'depth', 'hashMb',
         'batchSize', 'warmDepth', 'openingPly', 'seed', 'elo0', 'elo1', 'alpha', 'beta', 'shared', 'tablebase',
         'lazySharedGeneration', 'baselineLazy', 'pairWorkers'].map(k => [k, o[k]]));
+    if (o.clockMs) {
+        delete parameters.timeMs;
+        parameters.clockMs = o.clockMs;
+        parameters.incrementMs = o.incrementMs;
+        if (o.extendUnstableTime) parameters.extendUnstableTime = true;
+    }
     if (o.fixedConfirmation) parameters.fixedConfirmation = true;
+    if (o.playAll) parameters.playAll = true;
     if (o.baselineSearch) {
         parameters.baselineSearch = o.baselineSearch;
         parameters.candidateSearch = o.candidateSearch;
@@ -144,6 +164,7 @@ function validateGame(game, opening, reverse, o) {
         || ![0, 0.5, 1].includes(game.points) || !Array.isArray(game.moves) || game.moves.length > o.maxPly)
         throw new Error('Invalid saved game');
     const position = parsePosition(opening.fen), list = new MoveList();
+    const remainingMs = o.clockMs ? [o.clockMs, o.clockMs] : null;
     for (const move of game.moves) {
         generateAllMoves(position, position.sideToMove, list);
         const player = position.sideToMove === (reverse ? 1 : 0) ? 'candidate' : 'baseline';
@@ -154,6 +175,18 @@ function validateGame(game, opening, reverse, o) {
         if (![move.score, move.depth, move.nodes, move.wallMs].every(Number.isFinite) || move.wallMs < 0 || move.nodes < 0
             || !Number.isInteger(move.depth) || move.depth < 0 || move.depth > o.depth)
             throw new Error('Invalid saved move statistics');
+        if (remainingMs) {
+            const color = position.sideToMove, before = remainingMs[color];
+            const after = before - move.wallMs + o.incrementMs;
+            if (position.repetitionCount() >= 3 || position.reversiblePly >= 30
+                || move.wallMs >= before || !validBudget(move, before) || move.clockAfterMs !== after)
+                throw new Error('Invalid saved move clock');
+            if (move.timeExtended !== undefined && (move.timeExtended !== true || !o.extendUnstableTime
+                || player !== 'candidate' || move.forced || move.depth < 5
+                || extendedBudget(before, move.budgetMs) <= move.budgetMs))
+                throw new Error('Invalid saved time extension');
+            remainingMs[color] = after;
+        }
         position.doMove64(move.lo, move.hi);
     }
     generateAllMoves(position, position.sideToMove, list);
@@ -161,8 +194,29 @@ function validateGame(game, opening, reverse, o) {
     if (!list.count) { whitePoints = position.sideToMove === 0 ? 0 : 1; reason = 'no-legal-moves'; }
     else if (position.repetitionCount() >= 3 || position.reversiblePly >= 30) { whitePoints = 0.5; reason = 'rule-draw'; }
     else if (game.moves.length === o.maxPly) { whitePoints = 0.5; reason = 'max-ply-adjudication'; }
-    else throw new Error('Saved game is incomplete');
+    else if (remainingMs && game.reason === 'flag-fall') {
+        const color = position.sideToMove, flag = game.flag, before = remainingMs[color];
+        if (!flag || flag.color !== color || !validBudget(flag, before)
+            || !Number.isFinite(flag.wallMs) || flag.wallMs < before)
+            throw new Error('Invalid saved flag fall');
+        remainingMs[color] = 0;
+        whitePoints = color;
+        reason = 'flag-fall';
+    } else throw new Error('Saved game is incomplete');
+    if (remainingMs && (!Array.isArray(game.remainingMs) || game.remainingMs.length !== 2
+        || game.remainingMs.some((ms, i) => ms !== remainingMs[i])
+        || reason !== 'flag-fall' && game.flag !== undefined))
+        throw new Error('Invalid final clocks');
     if (game.reason !== reason || game.points !== (reverse ? 1 - whitePoints : whitePoints)) throw new Error('Incorrect saved result');
+}
+
+function validBudget(turn, before) {
+    return turn.clockBeforeMs === before && Number.isFinite(turn.budgetMs)
+        && turn.budgetMs > 0 && turn.budgetMs <= before;
+}
+
+function extendedBudget(remainingMs, budgetMs) {
+    return Math.max(budgetMs, Math.min(budgetMs * 1.5, remainingMs * 0.25));
 }
 
 function aggregate(pairs, o) {
@@ -179,8 +233,18 @@ function aggregate(pairs, o) {
         stats[side] = { searches: moves.length, nodes, wallMs: totalMs,
             nps: totalMs ? Math.round(nodes * 1000 / totalMs) : 0,
             meanDepth: moves.length ? moves.reduce((s, m) => s + m.depth, 0) / moves.length : 0,
-            overruns: moves.filter(m => m.wallMs > o.timeMs).length,
-            severeOverruns: moves.filter(m => m.wallMs > o.timeMs * 1.5 + 10).length,
+            ...(o.extendUnstableTime ? { timeExtensions: moves.filter(m => m.timeExtended).length } : {}),
+            ...(!o.clockMs ? {
+                overruns: moves.filter(m => m.wallMs > o.timeMs).length,
+                severeOverruns: moves.filter(m => m.wallMs > o.timeMs * 1.5 + 10).length,
+            } : {
+                flagFalls: games.filter(g => g.flag &&
+                    ((g.flag.color === (g.candidateColor === 'white' ? 0 : 1)) === (side === 'candidate'))).length,
+                meanRemainingMs: games.length ? games.reduce((sum, g) => {
+                    const color = g.candidateColor === 'white' ? 0 : 1;
+                    return sum + g.remainingMs[side === 'candidate' ? color : color ^ 1];
+                }, 0) / games.length : null,
+            }),
             maxWallMs: moves.reduce((n, m) => Math.max(n, m.wallMs), 0) };
     }
     const report = { maxGames: o.maxGames, completedPairs: completed.length, games: games.length,
@@ -189,6 +253,7 @@ function aggregate(pairs, o) {
         losses: games.filter(g => g.points === 0).length,
         maxPlyDraws: games.filter(g => g.reason === 'max-ply-adjudication').length,
         sprtApproximate: sprt.report(), pairedSequential: paired.report(), stats,
+        ...(o.clockMs ? { timeControl: { initialMs: o.clockMs, incrementMs: o.incrementMs } } : {}),
         releaseEligible: false };
     if (o.fixedConfirmation) {
         const { fixedDecision } = require('./pair-calibration');
@@ -206,22 +271,39 @@ async function play(opening, reverse, o, baseline, candidate, onMove) {
     else candidate.searcher.clear();
     if (o.baselineLazy) await baseline.parallelSearcher.clear();
     const moves = [], candidateColor = reverse ? 1 : 0;
+    const remainingMs = o.clockMs ? [o.clockMs, o.clockMs] : null;
+    function finish(whitePoints, reason) {
+        return { opening: opening.fen, candidateColor: reverse ? 'black' : 'white',
+            points: reverse ? 1 - whitePoints : whitePoints, reason, moves,
+            ...(remainingMs ? { remainingMs } : {}) };
+    }
     while (true) {
         const status = baseline.status();
         if (status.over || moves.length >= o.maxPly) {
             const whitePoints = status.over ? status.result === '1-0' ? 1 : status.result === '0-1' ? 0 : 0.5 : 0.5;
-            return { opening: opening.fen, candidateColor: reverse ? 'black' : 'white',
-                points: reverse ? 1 - whitePoints : whitePoints,
-                reason: !status.over ? 'max-ply-adjudication' : status.reason === 'no legal moves' ? 'no-legal-moves' : 'rule-draw', moves };
+            return finish(whitePoints, !status.over ? 'max-ply-adjudication' :
+                status.reason === 'no legal moves' ? 'no-legal-moves' : 'rule-draw');
         }
-        const isCandidate = baseline.position.sideToMove === candidateColor;
+        const color = baseline.position.sideToMove, isCandidate = color === candidateColor;
         const player = isCandidate ? candidate : baseline;
+        const clockBeforeMs = remainingMs?.[color];
+        const budgetMs = remainingMs
+            ? Math.min(clockBeforeMs, player.allocateTime(clockBeforeMs, o.incrementMs)) : o.timeMs;
+        const unstableTimeMs = o.extendUnstableTime && isCandidate
+            ? extendedBudget(clockBeforeMs, budgetMs) : undefined;
+        if (remainingMs && !validBudget({ clockBeforeMs, budgetMs }, clockBeforeMs))
+            throw new Error('Invalid clock budget');
         const start = performance.now();
-        const result = isCandidate || o.baselineLazy ? await player.searchParallel({ depth: o.depth, timeMs: o.timeMs,
+        const result = isCandidate || o.baselineLazy ? await player.searchParallel({ depth: o.depth, timeMs: budgetMs,
+            unstableTimeMs,
             mode: o.mode, threads: o.threads, shared: o.shared, batchSize: o.batchSize,
             lazySharedGeneration: isCandidate && o.lazySharedGeneration, useBook: false })
-            : player.search({ depth: o.depth, timeMs: o.timeMs, useBook: false });
+            : player.search({ depth: o.depth, timeMs: budgetMs, useBook: false });
         const wallMs = performance.now() - start;
+        if (remainingMs && wallMs >= clockBeforeMs) {
+            remainingMs[color] = 0;
+            return { ...finish(color, 'flag-fall'), flag: { color, clockBeforeMs, budgetMs, wallMs } };
+        }
         const list = new MoveList(); generateAllMoves(player.position, player.position.sideToMove, list);
         if (!Array.from({ length: list.count }, (_, i) => i).some(i => list.lo[i] === result.moveLo && list.hi[i] === result.moveHi)
             || !Number.isFinite(result.score) || !Number.isFinite(result.depth)) throw new Error('Invalid search result; game not counted');
@@ -232,9 +314,12 @@ async function play(opening, reverse, o, baseline, candidate, onMove) {
                 throw new Error('Illegal PV; game not counted');
             pvPosition.doMove64(move.lo, move.hi);
         }
+        if (remainingMs) remainingMs[color] = clockBeforeMs - wallMs + o.incrementMs;
         moves.push({ lo: result.moveLo, hi: result.moveHi, move: result.bestMove,
             player: isCandidate ? 'candidate' : 'baseline', score: result.score, depth: result.depth,
             nodes: result.nodes, wallMs, searchMs: result.timeMs, tbHits: result.tbHits || 0,
+            ...(remainingMs ? { clockBeforeMs, budgetMs, clockAfterMs: remainingMs[color] } : {}),
+            ...(result.timeExtended ? { timeExtended: true } : {}),
             ...(o.baselineSearch ? { policy: result.forced ? null : {
                 profile: player.searcher.activeProfile, lmr: player.searcher.lmr,
                 minDepth: player.searcher.activeLmrMinDepth, moveIndex: player.searcher.activeLmrMoveIndex,
@@ -246,7 +331,7 @@ async function play(opening, reverse, o, baseline, candidate, onMove) {
             forced: result.forced === true, pv: result.pvText });
         baseline.position.doMove64(result.moveLo, result.moveHi);
         candidate.position.doMove64(result.moveLo, result.moveHi);
-        onMove?.(moves.length);
+        onMove?.(moves.length, remainingMs?.slice());
         await new Promise(resolve => setImmediate(resolve));
     }
 }
@@ -255,12 +340,16 @@ function matchStatus(report) {
     return (report.fixedConfirmation || report.pairedSequential).status;
 }
 
+function stopOnDecision(report, o) {
+    return (!o.playAll || o.fixedConfirmation) && matchStatus(report) !== 'continue';
+}
+
 function orderedReport(pairs, o) {
     const sequential = new PairedSequential(o);
     let end = 0;
     while (pairs[end]?.games.length === 2) {
         const status = sequential.add(...pairs[end++].games.map(game => game.points));
-        if (!o.fixedConfirmation && status !== 'continue') break;
+        if (!o.fixedConfirmation && !o.playAll && status !== 'continue') break;
     }
     const report = aggregate(pairs.slice(0, end), o);
     report.pendingGames = pairs.filter(pair => pair?.games.length === 1).length;
@@ -301,7 +390,7 @@ async function runPairWorkers(o, openings, pairs, saveGame, getReport) {
             function assign(worker) {
                 while (cursor < pairs.length && pairs[cursor]?.games.length === 2) cursor++;
                 const report = getReport();
-                if (failed || o.shouldStop?.() || matchStatus(report) !== 'continue' || cursor === pairs.length) {
+                if (failed || o.shouldStop?.() || stopOnDecision(report, o) || cursor === pairs.length) {
                     if (!running) resolve();
                     return;
                 }
@@ -413,7 +502,7 @@ async function run(input = {}) {
             identity, format: manifest.format });
         let report = summarize();
         o.assertUnchanged();
-        if (manifest.openings.length < o.maxGames / 2 && matchStatus(report) === 'continue') {
+        if (manifest.openings.length < o.maxGames / 2 && !stopOnDecision(report, o)) {
             o.onProgress?.({ phase: 'extend-openings' });
             const extended = await collect();
             if (extended.length !== o.maxGames / 2 || digest(extended.slice(0, manifest.openings.length)) !== manifest.openingsSha256)
@@ -424,7 +513,7 @@ async function run(input = {}) {
             while (pairs.length < extended.length) pairs.push(null);
         }
         save(path.join(o.outputDir, 'report.json'), report);
-        if (matchStatus(report) !== 'continue' || report.games === o.maxGames) return report;
+        if (stopOnDecision(report, o) || report.games === o.maxGames) return report;
         function saveGame(index, reverse, game) {
             const pair = pairs[index] || { index, games: [] };
             if (pair.games.length !== reverse) throw new Error('Duplicate game checkpoint');
@@ -450,9 +539,10 @@ async function run(input = {}) {
                 const gameNumber = i * 2 + reverse + 1;
                 o.onProgress?.({ phase: 'game', game: gameNumber, maxGames: o.maxGames, ply: 0 });
                 const game = await play(manifest.openings[i], reverse, o, baseline, candidate,
-                    ply => o.onProgress?.({ phase: 'move', game: gameNumber, maxGames: o.maxGames, ply }));
+                    (ply, remainingMs) => o.onProgress?.({ phase: 'move', game: gameNumber,
+                        maxGames: o.maxGames, ply, remainingMs }));
                 saveGame(i, reverse, game);
-                if (matchStatus(report) !== 'continue') break outer;
+                if (stopOnDecision(report, o)) break outer;
             }
         }
         return report;
@@ -465,7 +555,7 @@ async function main() {
         '--max-ply': 'maxPly', '--depth': 'depth', '--hash-mb': 'hashMb', '--batch-size': 'batchSize',
         '--warm-depth': 'warmDepth', '--seed': 'seed', '--pdn': 'pdn', '--output-dir': 'outputDir',
         '--pair-workers': 'pairWorkers', '--candidate-eval': 'candidateEvalFile',
-        '--exclude-openings': 'excludeOpenings' };
+        '--exclude-openings': 'excludeOpenings', '--clock-ms': 'clockMs', '--increment-ms': 'incrementMs' };
     for (let i = 0; i < args.length; i++) {
         if (args[i] === '--baseline-search' || args[i] === '--candidate-search') {
             const side = args[i] === '--baseline-search' ? 'baselineSearch' : 'candidateSearch';
@@ -475,6 +565,8 @@ async function main() {
         if (args[i] === '--fresh-bounds') { options.freshBounds = true; continue; }
         if (args[i] === '--selective-v1') { options.selectiveV1 = true; continue; }
         if (args[i] === '--fixed-confirmation') { options.fixedConfirmation = true; continue; }
+        if (args[i] === '--play-all') { options.playAll = true; continue; }
+        if (args[i] === '--extend-unstable-time') { options.extendUnstableTime = true; continue; }
         if (args[i] === '--resume') { options.resume = true; continue; }
         if (args[i] === '--no-tablebase') { options.tablebase = false; continue; }
         if (args[i] === '--private-tt') { options.shared = false; continue; }
@@ -494,7 +586,8 @@ async function main() {
             if (p.phase === 'move' && Date.now() - lastProgress < 2000) return;
             lastProgress = Date.now();
             console.error(p.report ? `saved ${p.game}/${p.maxGames} | W-D-L ${p.report.wins}-${p.report.draws}-${p.report.losses} | pairs ${p.report.completedPairs} | ${matchStatus(p.report)}`
-                : p.game ? `game ${p.game}/${p.maxGames} | ply ${p.ply}` : p.phase);
+                : p.game ? `game ${p.game}/${p.maxGames} | ply ${p.ply}${p.remainingMs
+                    ? ` | clock W/B ${p.remainingMs.map(ms => (ms / 1000).toFixed(2)).join('/')}s` : ''}` : p.phase);
         } });
         console.log(JSON.stringify(report, null, 2));
     } finally { process.removeListener('SIGINT', onSignal); process.removeListener('SIGTERM', onSignal); }

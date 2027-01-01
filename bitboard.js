@@ -6,7 +6,7 @@
 'use strict';
 
 const {
-    BOARD_SIZE,
+    BOARD_SIZE, WHITE_FORWARD, BLACK_FORWARD,
     NO_PIECE, WHITE_MAN, WHITE_KING, BLACK_MAN, BLACK_KING, WHITE,
     IDX_WHITE_MAN, IDX_WHITE_KING, IDX_BLACK_MAN, IDX_BLACK_KING, BB_NB,
     PIECE_TO_BB_INDEX,
@@ -122,6 +122,18 @@ const NEIGHBORS = (() => {
 })();
 
 function neighbor(s, dir) { return NEIGHBORS[s * DIR_NB + dir]; }
+
+const MAN_STEPS = new Uint32Array(2 * BOARD_SIZE);
+for (let square = 0; square < BOARD_SIZE; square++) {
+    for (const direction of WHITE_FORWARD) {
+        const to = neighbor(square, direction);
+        if (to >= 0) MAN_STEPS[square] |= SQUARE_BB[to];
+    }
+    for (const direction of BLACK_FORWARD) {
+        const to = neighbor(square, direction);
+        if (to >= 0) MAN_STEPS[BOARD_SIZE + square] |= SQUARE_BB[to];
+    }
+}
 
 // ---------- 4.2. Лучи дамок ----------
 // Для каждой клетки и направления — все клетки до края доски.
@@ -280,7 +292,7 @@ module.exports = {
     // Таблицы-константы
     SQUARE_BB,
     POPCOUNT8, DEBRUIJN32, DEBRUIJN_TABLE,
-    NEIGHBORS, KING_RAYS,
+    NEIGHBORS, MAN_STEPS, KING_RAYS,
     RANK_BB, WHITE_PROMOTION_BB, BLACK_PROMOTION_BB,
     // Функции
     bit, moreThanOne, leastSignificantSquareBB,

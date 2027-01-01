@@ -5,10 +5,10 @@ const path = require('node:path');
 const { Engine } = require('./engine.js');
 const { move64ToString } = require('./movegen.js');
 const { parseHubArgs, formatHubMove, setHubPosition } = require('./hub-protocol.js');
-const { loadReleaseGates } = require('./release-gates.js');
+const { loadRuntimeGates } = require('./release-gates.js');
 
 const engine = new Engine();
-const gates = loadReleaseGates();
+const gates = loadRuntimeGates();
 const tablebaseOptions = { cacheDir: path.join(process.cwd(), '.tablebase-cache'),
     cacheMb: 64, maxPieces: gates.tablebase?.maxPieces || 32 };
 const rl = readline.createInterface({ input: process.stdin, terminal: false });

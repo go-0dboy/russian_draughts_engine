@@ -12,7 +12,7 @@ const { ParallelSearcher } = require('./parallel.js');
 const { OpeningBook } = require('./book.js');
 const { NnueEvaluator, NnuePosition } = require('./nnue.js');
 const { TablebaseSet, isUrl } = require('./tablebase-set.js');
-const { loadReleaseGates } = require('./release-gates.js');
+const { loadReleaseGates, loadRuntimeGates } = require('./release-gates.js');
 
 const TABLEBASE_CACHE = new Map();
 const BOOK_CACHE = new Map();
@@ -52,7 +52,7 @@ function configuredTablebase(options) {
         return { tablebase: options.tablebase, file: options.tablebase.source || null };
     let filename = options.tablebaseFile || null;
     if (!filename) {
-        const gate = loadReleaseGates().tablebase;
+        const gate = loadRuntimeGates().tablebase;
         if (gate?.enabled && gate.file) filename = gate.file;
     }
     if (!filename) return { tablebase: null, file: null };
