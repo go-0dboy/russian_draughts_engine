@@ -16,7 +16,8 @@ const { TablebaseSet, denseSlotCount, rankSquares, unrankSquares,
     sha256FileSync } = require('../tablebase-set.js');
 const { buildDenseShard, parseArgs: parseLargeArgs,
     estimateDenseSet } = require('../tools/build-tablebase-set.js');
-const { verifySet } = require('../tools/verify-tablebase-set.js');
+const { verifySet, verifySetParallel } = require('../tools/verify-tablebase-set.js');
+const { verifyEquivalence } = require('../tools/verify-tablebase-equivalence.js');
 const { packSet } = require('../tools/pack-tablebases.js');
 const { plan } = require('../tools/tablebase-resources.js');
 
@@ -186,7 +187,54 @@ test('dense shard can be loaded from a local or remote manifest', async t => {
     local.close();
 
     const packed = packSet(twoManifestFile, path.join(directory, 'packed'));
-    assert.equal(verifySet(packed.manifest).edges, verifySet(twoManifestFile).edges);
+    const denseVerification = verifySet(twoManifestFile);
+    const denseCertificate = path.join(directory, 'dense-report.json');
+    fs.writeFileSync(denseCertificate, JSON.stringify(denseVerification));
+    const compactVerification = verifySet(packed.manifest);
+    const equivalenceOptions = { denseReport: denseCertificate,
+        checkpointFile: path.join(directory, 'equivalence.progress.json') };
+    assert.throws(() => verifyEquivalence(twoManifestFile, packed.manifest, { ...equivalenceOptions,
+        onCheckpoint() { throw new Error('interrupted equivalence'); } }), /interrupted equivalence/);
+    const { verification: equivalence, ...equivalentReport } = verifyEquivalence(twoManifestFile, packed.manifest, equivalenceOptions);
+    assert.deepEqual(equivalentReport, compactVerification);
+    assert.equal(equivalence.method, 'dense-equivalence-v1');
+    assert.equal(equivalence.comparedSlots, denseSlotCount(1) + denseSlotCount(2));
+    const { build: releaseGates } = require('../tools/release-gates.js');
+    const compactCertificate = path.join(directory, 'compact-report.json');
+    const gateFiles = { tablebaseFile: packed.manifest, tablebaseReport: compactCertificate };
+    fs.writeFileSync(compactCertificate, JSON.stringify({ ...equivalentReport, verification: equivalence }));
+    assert.equal(releaseGates(gateFiles).tablebase.enabled, true);
+    fs.writeFileSync(compactCertificate, JSON.stringify({ ...equivalentReport,
+        verification: { ...equivalence, comparedSlots: equivalence.comparedSlots - 1 } }));
+    assert.equal(releaseGates(gateFiles).tablebase.enabled, false);
+    const compactManifest = fs.readFileSync(packed.manifest);
+    const compactData = JSON.parse(compactManifest);
+    const compactFile = path.join(path.dirname(packed.manifest), compactData.shards[0].file);
+    const originalCompact = fs.readFileSync(compactFile);
+    const changedCompact = Buffer.from(originalCompact);
+    const firstBlock = Number(changedCompact.readBigUInt64LE(64));
+    const rows = require('node:zlib').inflateRawSync(changedCompact.subarray(firstBlock));
+    rows[0] ^= 1;
+    const replacement = Buffer.concat([changedCompact.subarray(0, firstBlock), rows]);
+    replacement.writeBigUInt64LE(BigInt(replacement.length), 72);
+    fs.writeFileSync(compactFile, replacement);
+    compactData.shards[0].bytes = replacement.length;
+    compactData.shards[0].sha256 = sha256FileSync(compactFile);
+    fs.writeFileSync(packed.manifest, JSON.stringify(compactData));
+    try { assert.throws(() => verifyEquivalence(twoManifestFile, packed.manifest, equivalenceOptions), /WDL\/DTM differs/); }
+    finally { fs.writeFileSync(compactFile, originalCompact); fs.writeFileSync(packed.manifest, compactManifest); }
+
+    await assert.rejects(verifySetParallel(twoManifestFile, { workers: 2,
+        checkpointFile: path.join(directory, 'parallel.progress.json'), checkpointIntervalMs: 0,
+        onCheckpoint(state) {
+            if (state.ranges.some(range => range.nextSlot > range.start && range.nextSlot < range.end))
+                throw new Error('interrupted workers');
+        } }), /interrupted workers/);
+    const resumed = [];
+    assert.deepEqual(await verifySetParallel(twoManifestFile, { workers: 1,
+        checkpointFile: path.join(directory, 'parallel.progress.json'), onProgress: msg => resumed.push(msg) }), denseVerification);
+    assert(resumed.some(msg => msg.includes('resume ')));
+    assert.deepEqual(await verifySetParallel(packed.manifest, { workers: 2 }), compactVerification);
     for (const source of [twoManifestFile, packed.manifest]) {
         const checkpointFile = path.join(path.dirname(source), 'verification.progress.json');
         const interrupted = new Error('verification interrupted after checkpoint');

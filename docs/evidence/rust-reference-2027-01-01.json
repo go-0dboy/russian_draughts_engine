@@ -1,0 +1,126 @@
+{
+  "format": "js-russian-draughts-rust-reference-v1",
+  "date": "2027-01-01",
+  "code": "d124731",
+  "rust": {
+    "version": "1.11.1",
+    "commit": "c6c1975e1472cb88d52e20ba9c7056d52fdc2a77",
+    "librarySha256": "fa9ad27e62060eedf611524c6667eb139ccbf86a8c172b691b1e217dad38541c",
+    "patchSha256": "1ef63fa39f551da91c733da5629e673d0269108a656a14db52eac5d8a04339c0",
+    "binarySha256": "a4a2e55ba6ddbf2dd35613822d76487d1d9f34044f03e7d4d52885ed95ffaad6"
+  },
+  "control": {
+    "pairs": 4,
+    "timeMs": 250,
+    "depth": 64,
+    "hashMb": 16,
+    "maxPly": 180,
+    "fold": 6,
+    "openingPly": 8,
+    "seed": 20270101
+  },
+  "openings": [
+    {
+      "fen": "W:Wc5,a3,g3,b2,d2,h2,a1,c1,e1,g1:Bb8,d8,f8,h8,a7,c7,e7,g7,f6,h6,c3",
+      "sourceGame": 28787,
+      "event": "L Чемпионат СССР"
+    },
+    {
+      "fen": "W:Wa5,d4,c3,e3,g3,d2,f2,h2,a1,c1,e1,g1:Bb8,d8,f8,h8,a7,c7,e7,g7,d6,h6,g5,a3",
+      "sourceGame": 61067,
+      "event": "По переписке (ПЧР-00/1)"
+    },
+    {
+      "fen": "W:Wf4,a3,c3,g3,d2,f2,h2,a1,c1,e1,g1:Bb8,d8,f8,h8,a7,g7,d6,f6,h6,a5,e5",
+      "sourceGame": 80567,
+      "event": "Первенство СЛШИ (ВФ-58)"
+    },
+    {
+      "fen": "W:Wb4,c3,e3,g3,b2,f2,h2,a1,c1,e1,g1:Bb8,d8,f8,h8,c7,e7,b6,d6,h6,a5,e5",
+      "sourceGame": 43807,
+      "event": "I Чемпионат мира по переписке"
+    }
+  ],
+  "match": {
+    "identity": "fc678c17c2f29fbadcc0cca29865dbb47eebd568cf1a3c36d98d05a0bb06f171",
+    "ready": "ready Russian draughts classic engine 1.11.1 protocol rd-classic/1",
+    "complete": true,
+    "compatibilityPositions": 54,
+    "games": 8,
+    "wins": 0,
+    "draws": 5,
+    "losses": 3,
+    "plyCapDraws": 0,
+    "reasons": [
+      "status draw material_unchanged_limit",
+      "no legal moves",
+      "status draw material_unchanged_limit",
+      "status draw material_unchanged_limit",
+      "status draw material_unchanged_limit",
+      "status draw material_unchanged_limit",
+      "no legal moves",
+      "no legal moves"
+    ],
+    "stats": {
+      "js": {
+        "moves": 203,
+        "meanDepth": 14.733990147783251,
+        "maxWallMs": 315.76962999999523
+      },
+      "rust": {
+        "moves": 203,
+        "meanDepth": 21,
+        "maxWallMs": 350.7219599999953
+      }
+    }
+  },
+  "replay": {
+    "games": 8,
+    "valid": 8,
+    "invalid": 0,
+    "plies": 519,
+    "setup": 8,
+    "results": {
+      "1/2-1/2": 5,
+      "1-0": 2,
+      "0-1": 1
+    },
+    "errors": []
+  },
+  "review": {
+    "gamesReviewed": 8,
+    "positionsWithWdlBounds": 62,
+    "droppedWdl": 0,
+    "criticalPositions": 64,
+    "compared": 16,
+    "incomplete": 7,
+    "stable": [],
+    "positionsWithNonLosingFloor": 30,
+    "preservedWdl": 24,
+    "uncertainWdl": 6,
+    "recheck": {
+      "positions": 7,
+      "completed": 5,
+      "stable": 0,
+      "limitMs": 6500
+    }
+  },
+  "localArtifacts": {
+    "campaign.json": "f14407b72a4af9d1e8befc4cd618ea678ea36a85479b28235acf3b09dd1939de",
+    "match.js": "4618e8168545ae01b29c00e95a1bfb285726283eb62ba7203fbc66b34754838c",
+    "report.json": "d3d64ca50b3f50c1f6fb0afda07dd4cdc482d5283b7086e85f8dffb6725b310e",
+    "games.pdn": "c65d4171a027799a104d2455a663ff4a2776c3b4f448b0513ee03dd10a91b6a1",
+    "review.js": "ea4a07e367d376bc0cd15b4b18ff51e67f7e52ad937d04c20e9a7a19af36b108",
+    "review.json": "ff8f481e13ed8c56974867f080ea24e751e353634a6146b5ba4f7e674db78ea7",
+    "recheck.js": "b1f1b796ffdd301b088b1adda3caa1270aee027bbcec978691a057c4bc8f14f6",
+    "recheck.json": "5ee2bd0aee838084ca64e82b3a69fd314c9745fd06684f91e528b5e58db0df16",
+    "game-01.json": "1fef0673073daed8d09b343fd2b34a58f9e8e6895a7f9b4d0d58b1795a4bbeaf",
+    "game-02.json": "f083cc71fcb6013f46623c88130988b0575cf3cd6887b503cfb241bbcfb45053",
+    "game-03.json": "3dff70bb34cb663a6af362a30bf284af6d896524020e4f9e8cd3a2202c1664fe",
+    "game-04.json": "7c49ea394147640effe4b95e10f99a3bfb370eb2d5adc70306f1e0c430742a6d",
+    "game-05.json": "691c40fd865196b57fcfb221c8778252080e4f9fe627b578afb88364d79ed820",
+    "game-06.json": "e48226e5f4df3435a8f801a0dcab23340bc63b014a2cc627baef697f2f08cf1e",
+    "game-07.json": "c599798991fa63178af66ab8c99c0e83ef8e0205c3186412c4e9389f1aa28172",
+    "game-08.json": "cefe67a084e8291db54c3203dc790c922f1b17868cbc8142b6a911ff2f5f5b8e"
+  }
+}

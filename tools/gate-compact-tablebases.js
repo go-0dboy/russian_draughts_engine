@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { build } = require('./release-gates.js');
+const { build, projectAssetPath } = require('./release-gates.js');
 const { loadReleaseGates } = require('../release-gates.js');
 const { parseManifest, COMPACT_FORMAT } = require('../tablebase-set.js');
 
@@ -14,6 +14,7 @@ function main([source, destination = 'release-gates.large.json']) {
     const candidate = build({ tablebaseFile: source,
         tablebaseReport: path.join(path.dirname(source), 'tablebases.verify.json') });
     if (!candidate.tablebase.enabled) throw new Error('Run the complete tablebase verifier before enabling this catalog');
+    candidate.tablebase.file = projectAssetPath(candidate.tablebase.file);
     const gates = { ...loadReleaseGates(), generatedAt: new Date().toISOString(), tablebase: candidate.tablebase };
     const temp = destination + '.tmp';
     fs.writeFileSync(temp, JSON.stringify(gates, null, 2) + '\n');

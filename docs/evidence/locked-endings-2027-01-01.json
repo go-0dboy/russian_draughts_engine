@@ -1,0 +1,170 @@
+{
+  "format": "js-russian-draughts-locked-endings-diagnostic-v1",
+  "date": "2027-01-01",
+  "code": "d124731",
+  "node": "v24.21.0",
+  "timedLimits": {
+    "maxGames": 109617,
+    "timeMs": 250,
+    "depth": 64,
+    "hashMb": 16
+  },
+  "exactFive": {
+    "funnel": {
+      "read": 109617,
+      "replayed": 20471,
+      "examined": 2013,
+      "exactAndOpen": 43
+    },
+    "groups": {
+      "4/0/0": 8,
+      "4/0/1": 2,
+      "4/1/0": 8,
+      "4/1/1": 6,
+      "7/0/0": 8,
+      "7/0/1": 1,
+      "7/1/0": 8,
+      "7/1/1": 2
+    },
+    "folds": [
+      {
+        "fold": 4,
+        "positions": 24,
+        "wins": 8,
+        "draws": 16,
+        "kept": 24,
+        "releasesChosen": 23,
+        "shortestWins": 8,
+        "drops": []
+      },
+      {
+        "fold": 7,
+        "positions": 19,
+        "wins": 3,
+        "draws": 16,
+        "kept": 19,
+        "releasesChosen": 17,
+        "shortestWins": 3,
+        "drops": []
+      }
+    ]
+  },
+  "beforeFive": {
+    "funnel": {
+      "read": 13945,
+      "replayed": 2685,
+      "examined": 308,
+      "exactAndOpen": 32
+    },
+    "groups": {
+      "2/0": 8,
+      "2/1": 8,
+      "5/0": 8,
+      "5/1": 8
+    },
+    "folds": [
+      {
+        "fold": 2,
+        "positions": 16,
+        "winFloor": 2,
+        "drawFloor": 14,
+        "kept": 11,
+        "unknown": 5,
+        "drops": []
+      },
+      {
+        "fold": 5,
+        "positions": 16,
+        "winFloor": 1,
+        "drawFloor": 15,
+        "kept": 13,
+        "unknown": 3,
+        "drops": []
+      }
+    ],
+    "limits": {
+      "maxGames": 109617,
+      "timeMs": 250,
+      "depth": 64,
+      "hashMb": 16,
+      "proofDepth": 6,
+      "nodesPerMove": 900,
+      "maxAttempts": 2000
+    },
+    "recheckBudgets": [
+      [
+        8,
+        6000
+      ],
+      [
+        10,
+        30000
+      ],
+      [
+        12,
+        160000
+      ]
+    ],
+    "recheckConfirmed": 5,
+    "denseCertificate": {
+      "manifestSha256": "0a12019f9b6ab3ab14a73791f8b9e9fa9ef988a566e6217e8a4c6f54f8f2670d",
+      "reportSha256": "f54325d51c3c54fabb778c2778f14cac307638681200b732a26bdd5e084d6ec3"
+    },
+    "denseSelected": [
+      {
+        "gameId": 9622,
+        "pieces": 7,
+        "fen": "W:WKd8,b4,a3,c3:Ba5,g3,Kg1",
+        "move": {
+          "move": "d8-c7",
+          "interval": [
+            -1,
+            1
+          ]
+        }
+      },
+      {
+        "gameId": 555,
+        "pieces": 6,
+        "fen": "W:Wh6,g5,f4,Kg1:Bb4,Ka1",
+        "move": {
+          "move": "g1-h2",
+          "unknown": true,
+          "raw": {
+            "wdl": -1,
+            "dtm": 38,
+            "pieces": 6,
+            "index": 7056620097
+          }
+        }
+      },
+      {
+        "gameId": 3995,
+        "pieces": 6,
+        "fen": "W:Wc5,h2,g1:Bd8,f6,f4",
+        "move": {
+          "move": "c5-b6",
+          "wdl": 0,
+          "dtm": 1
+        }
+      }
+    ],
+    "confirmedFinal": 30,
+    "unknownFinal": 2,
+    "dropsFinal": 0
+  },
+  "localArtifacts": {
+    "compare.js": "79c6f198764328d9aab36256f4ba2793f67d2d6144b54469d702cba23f47db6d",
+    "suite.json": "9b0a88eb9837eac503ee1aca177337a6199b3a2849f334975910785d54bd3d42",
+    "fold-4.json": "7e300979c212b96008c210ac28442e7f4a32ce7c4291daadd2da78a82742e2b4",
+    "fold-7.json": "6a2f77cd0eabd375604c2c7d92630ea1d21749cc82ffb16c45f47e83f39ef1d2",
+    "prebase.js": "4b789f1ef86e820f88ffcb12c4aa20163ff5c568304c14a22bdfcc4612b4ab73",
+    "prebase-suite.json": "94f1f4533458fefe8a61b69f5eef3396d49fad83074f70c02a25f6676b02ef2a",
+    "prebase-fold-2.json": "f0718fd5b8b2e50df322909662becfb80403570416b62511909ccec086fbe069",
+    "prebase-fold-5.json": "86d19dcfcdf2318aa25eb2e728706a1974fb47cb6b8e6ea8dad94f1e031d1edd",
+    "recheck.js": "5cf5cc67b73bb1c316129412e46af5ac20245307bf74ccd4799591b5757d1e77",
+    "recheck.json": "50222d114898413e9127e420c7bd6a3ba4712894ae966f0bb54edc35d0e67c85",
+    "dense-six-recheck.js": "1120c4e4ece495f5213f8bdb4b2c8c4dbc52806997041fd4365ac5b8f5e2a058",
+    "dense-six-recheck.json": "6d63c934626f6e2e47d4fdbe48eddffb33460a6ca9f9061f04a21055a4d6aab8"
+  }
+}

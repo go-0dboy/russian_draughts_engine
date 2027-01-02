@@ -1,0 +1,56 @@
+{
+  "format": "js-russian-draughts-tablebase-verification-benchmark-v1",
+  "date": "2027-01-02",
+  "node": "v24.21.0",
+  "platform": "darwin",
+  "arch": "x64",
+  "cacheMb": 256,
+  "denseFour": {
+    "positions": 14722180,
+    "edges": 97047626,
+    "priorSeconds": 73.460537529,
+    "timings": [
+      {
+        "workers": 1,
+        "seconds": 71.863940809,
+        "file": "dense-4-final-w1.json",
+        "sha256": "1578db24980aeef64f70f9a4b0e1a9e3b5e3abf4b9be947f810706a88bd83b3c"
+      },
+      {
+        "workers": 2,
+        "seconds": 38.820810313,
+        "file": "dense-4-final-w2.json",
+        "sha256": "08bc9397426c9836898e496cc5adb68a68dacf6742218e8facee9898d5f23b5d"
+      },
+      {
+        "workers": 4,
+        "seconds": 91.494326118,
+        "file": "dense-4-final-w4.json",
+        "sha256": "a371772bf6408b3c8e8b8c45b3d85b99378acac92ed2b0a15455f8771c2f493a"
+      }
+    ]
+  },
+  "compactFour": {
+    "exhaustiveSeconds": 73.297820717,
+    "equivalenceSeconds": 0.841535114
+  },
+  "compactFive": {
+    "seconds": 19.133703956999998,
+    "method": "dense-equivalence-v1",
+    "sourceManifestSha256": "4dc0a8a87b7ae1cc52452001c244780eb2f584393c43c702a957fdedd9b4521e",
+    "sourceReportSha256": "8250bc7dbd2972f31c1ea77bfc9c2cb2adafa8bae5768816a892b53ab4dd8316",
+    "comparedSlots": 431480576
+  },
+  "compactSix": {
+    "seconds": 221.706435065,
+    "positions": 5319322572,
+    "edges": 32976000362,
+    "manifestSha256": "f9675712403923554abdffa43519e3398066e4337d573c719940796eafb81e98",
+    "reportSha256": "a92c503bbecdbfbbe5b8422995b00886485253ef37dd92a004d386ca9460429d",
+    "cacheMb": 4608,
+    "method": "dense-equivalence-v1",
+    "sourceManifestSha256": "0a12019f9b6ab3ab14a73791f8b9e9fa9ef988a566e6217e8a4c6f54f8f2670d",
+    "sourceReportSha256": "f54325d51c3c54fabb778c2778f14cac307638681200b732a26bdd5e084d6ec3",
+    "comparedSlots": 7855005440
+  }
+}

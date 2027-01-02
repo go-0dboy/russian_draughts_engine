@@ -1,6 +1,6 @@
 # Russian draughts engine
 
-Последний опубликованный релиз — **v0.4.3** от 31 декабря 2026. Состояние рабочей версии и её проверок сведено в [снимке проекта](docs/PROJECT_STATUS.md). [Изменения](CHANGELOG.md) · [Сборка архива](docs/PUBLISHING.md)
+Текущая версия — **v0.4.4**. [Релизы GitHub](https://github.com/go-0dboy/russian_draughts_engine/releases) · [Состояние проекта](docs/PROJECT_STATUS.md) · [Изменения](CHANGELOG.md) · [Сборка архива](docs/PUBLISHING.md)
 
 [Структура проекта](docs/PROJECT_STRUCTURE.md) · [План развития](docs/STRENGTH_ROADMAP.md) · [Журнал решений](docs/STRENGTH_DECISIONS.md) · [Итоги матчей](docs/SERVER_RUNS.md)
 
@@ -191,6 +191,10 @@ Benchmark делает JIT-разогрев и выводит медиану и�
 Проверено 14 722 180 позиций и 97 047 626 переходов. Поиск загружает
 базу автоматически и возвращает число попаданий через `tbHits`.
 Для больших наборов доступны ограниченный кэш и загрузка из HTTP.
+На Mac рабочий движок подключает каталог 1–6 фигур через
+`tablebases/active/tablebases.json`. Шестой шард в этом каталоге
+называется `endgames-6.jstb3`. Команда `npm run engine:config` показывает
+фактический путь к активной базе и значение `tablebase.maxPieces`.
 
 Многопоточный Rust-сборщик выбирает режим RAM или disk по доступным
 ресурсам, рассчитывает WDL/DTM и выпускает проверенный компактный каталог.
@@ -211,10 +215,18 @@ manifest. Корпус PDN, datasets, кандидаты, тесты, benchmark-
 tools в релиз не попадают. При одинаковых исходниках повторная сборка получает
 тот же `buildId`.
 
-Стандартная сборка использует проверенный комплект на 1–4 фигуры из Git.
-Чтобы собрать релиз с новым расчётом, выполните `npm run release:gates:large`
-и `npm run build:release:large`. Gate проверит SHA-256 каталога и шардов
-по отчёту верификации.
+Стандартная сборка использует публичный комплект из Git, а расширенная —
+проверенный каталог из `tablebases/active/`. Обе команды пересоздают одну
+и ту же папку `dist/russian-draughts-engine/`.
+
+```bash
+npm run release:gates:large
+npm run build:release:large
+```
+
+Gate сверяет SHA-256 каталога и шардов по готовому отчёту верификации.
+Чтобы сохранить оба варианта, по очереди запустите `npm run release:archive`
+и `npm run release:archive:large`. [Правила структуры](docs/PROJECT_STRUCTURE.md)
 
 Готовую папку можно подключить напрямую или упаковать:
 

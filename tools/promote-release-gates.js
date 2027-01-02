@@ -14,7 +14,8 @@ function promote(candidateFile, outputFile = 'release-gates.json') {
     for (const name of ['book', 'eval', 'tablebase']) {
         const gate = gates[name];
         if (!gate?.enabled || !gate.file) throw new Error(`${name} gate is closed; promotion refused`);
-        const filename = path.isAbsolute(gate.file) ? gate.file : path.resolve(path.dirname(candidateFile), gate.file);
+        const candidatePath = path.resolve(path.dirname(candidateFile), gate.file);
+        const filename = fs.existsSync(candidatePath) ? candidatePath : path.resolve(__dirname, '..', gate.file);
         if (!fs.existsSync(filename) || gate.sha256 && sha256(filename) !== gate.sha256)
             throw new Error(`${name} gate asset is missing or changed; promotion refused`);
     }

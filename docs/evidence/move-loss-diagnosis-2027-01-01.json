@@ -1,0 +1,227 @@
+{
+  "format": "js-russian-draughts-move-loss-diagnosis-v1",
+  "date": "2027-01-01",
+  "code": "d124731",
+  "node": "v24.21.0",
+  "settings": {
+    "corpus": "data/pdn/russian2012.pdn",
+    "consolePdn": "data/pdn/console-games.pdn",
+    "model": "models/eval-strategic-domain-v1.json",
+    "timeMs": 250,
+    "discoveryMs": 900,
+    "maxDepth": 22,
+    "checks": [
+      13,
+      15
+    ],
+    "exactBudgetMs": 1750,
+    "minGap": 90,
+    "minBetterScore": -50,
+    "developmentFold": 1,
+    "holdoutFold": 9,
+    "casesPerGroup": 8
+  },
+  "corpusSha256": "d31b151de5cb1489bb313914afb4a1ccded98576548378667e2fc3fe2009c10c",
+  "consoleSha256": "7f1602a7feff7e57df741db19f7af7fbd8a8de82ae811801ccf53b41e62af473",
+  "originalGames": 112,
+  "reviews": [
+    {
+      "part": "dev",
+      "positions": 49,
+      "positionsWithAlternatives": 24,
+      "comparisons": 27,
+      "completedInitially": 24,
+      "stableInitially": 0,
+      "differentMovesAt900Ms": 11
+    },
+    {
+      "part": "holdout",
+      "positions": 32,
+      "positionsWithAlternatives": 21,
+      "comparisons": 22,
+      "completedInitially": 16,
+      "stableInitially": 0,
+      "differentMovesAt900Ms": 5
+    }
+  ],
+  "rechecked": {
+    "comparisons": 9,
+    "complete": 9,
+    "stable": 0
+  },
+  "promotionSettings": {
+    "shortMs": 250,
+    "longMs": 1000,
+    "depths": [
+      14,
+      16
+    ],
+    "lineMs": 1800,
+    "gap": 90,
+    "minScore": -50
+  },
+  "promotions": [
+    {
+      "fold": 2,
+      "n": 24,
+      "foundHuman": 22,
+      "incomplete": 0,
+      "stable": [],
+      "comparisons": 2
+    },
+    {
+      "fold": 8,
+      "n": 24,
+      "foundHuman": 20,
+      "incomplete": 0,
+      "stable": [],
+      "comparisons": 4
+    }
+  ],
+  "consoleCritical": {
+    "fen": "B:Wa5,h4,c3,d2,f2,h2:Bg7,d6,h6,c5,e5",
+    "ply": 38,
+    "archivedMove": "c5-b4",
+    "moveAt250Ms": "c5-d4",
+    "archivedScores": [
+      -313,
+      -377
+    ],
+    "scoresAtFullWindow": [
+      -136,
+      -205
+    ],
+    "gaps": [
+      -177,
+      -172
+    ]
+  },
+  "corpus3011": {
+    "fen": "B:Wd6,c3,e3,f2,c1:Be7,a5,c5,h4,a3",
+    "depths": [
+      16,
+      18,
+      20
+    ],
+    "lines": [
+      {
+        "move": "e7-f6",
+        "line": [
+          {
+            "depth": 16,
+            "score": -457
+          },
+          {
+            "depth": 18,
+            "score": -368
+          },
+          {
+            "depth": 20,
+            "score": -471
+          }
+        ]
+      },
+      {
+        "move": "a5-b4",
+        "line": [
+          {
+            "depth": 16,
+            "score": -457
+          },
+          {
+            "depth": 18,
+            "score": null
+          },
+          {
+            "depth": 20,
+            "score": null
+          }
+        ]
+      },
+      {
+        "move": "c5-b4",
+        "line": [
+          {
+            "depth": 16,
+            "score": -250
+          },
+          {
+            "depth": 18,
+            "score": -99980
+          },
+          {
+            "depth": 20,
+            "score": null
+          }
+        ]
+      },
+      {
+        "move": "c5-d4",
+        "line": [
+          {
+            "depth": 16,
+            "score": -99986
+          },
+          {
+            "depth": 18,
+            "score": null
+          },
+          {
+            "depth": 20,
+            "score": null
+          }
+        ]
+      },
+      {
+        "move": "h4-g3",
+        "line": [
+          {
+            "depth": 16,
+            "score": -512
+          },
+          {
+            "depth": 18,
+            "score": null
+          },
+          {
+            "depth": 20,
+            "score": null
+          }
+        ]
+      },
+      {
+        "move": "a3-b2",
+        "line": [
+          {
+            "depth": 16,
+            "score": -99990
+          },
+          {
+            "depth": 18,
+            "score": -99990
+          },
+          {
+            "depth": 20,
+            "score": -99990
+          }
+        ]
+      }
+    ]
+  },
+  "engineChangeAccepted": false,
+  "localArtifacts": {
+    "suite.json": "8951e30f0013754a1cf25112426bcdc2a51cf0614b3b380812c231b1f9f9c26d",
+    "promotion-suite.json": "9bd9c2baae79a8fb39b458b2e1888081b7eedf9f6074c93e0c1dcc15d6dd5da9",
+    "scan.js": "08ab11e9ff9def158374baf381f8afd3e9431bbaa002dabe83df6ed11c8fa0f4",
+    "promotion-scan.js": "9fc00d98b5d1631f82ee7779e2eeedcc18b8f27f41bed66fbcdce83256d075b8",
+    "resolve-console.js": "239a594a5a4f6df62929b81ab43a82364b774b59399d26622fbb0ae7f58ce088",
+    "recheck-3011.js": "79980f9cf8760ac5ff113ccc4bdd80ab4fd4ac31a726f0eff73bbef626a25ea1",
+    "dev/report.json": "2b1ce2742e046019b4451697309481f6fb2037319c6435862a360cf81c0ae81f",
+    "holdout/report.json": "d2eb75fa2521f78e275bdf053d2ddb4b10c25e009e9ed161d6cc7ec936154ad9",
+    "promotion-fold-2.json": "056240621d9cf0b366c058cbf296a6b5018f406058b5285cf6224c12d599261d",
+    "promotion-fold-8.json": "1286c96187d16d94ce5b8e8a1286355642762c114d5d27e61bd75a2bfda7f348",
+    "incomplete-recheck.json": "0b7cd8cb50f85ff62e4b70e2595dd5706ee159be7ab8f6f7c418d8eb4a8d5f6e",
+    "corpus-3011-recheck.json": "875bcc38b4a67b72ef2a22bfdfa74d09d25394135051eed52b3352cc089dcdc5",
+    "dev/console-2-38.json": "7e3a6ec240137d2e684e4f3fad3a65fbe3f84aaaa804ac2223f632f2725e233e"
+  }
+}

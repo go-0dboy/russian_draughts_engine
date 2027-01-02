@@ -30,6 +30,10 @@ function parseArgs(argv) {
     for (let i = 0; i < argv.length; i++) {
         if (argv[i] === '--output') options.output = path.resolve(projectRoot, argv[++i]);
         else if (argv[i] === '--gates') options.gates = path.resolve(projectRoot, argv[++i]);
+        else if (argv[i] === '--extended') {
+            options.gates = path.join(projectRoot, 'release-gates.large.json');
+            options.requireTablebase = true;
+        }
         else if (argv[i] === '--no-smoke') options.smoke = false;
         else throw new Error(`Unknown argument: ${argv[i]}`);
     }
@@ -40,6 +44,8 @@ function assertSafeOutput(output) {
     const resolved = path.resolve(output), relative = path.relative(distRoot, resolved);
     if (!relative || relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative))
         throw new Error(`Release output must be a child of ${distRoot}`);
+    if (relative.split(path.sep)[0].toLowerCase() === 'archive')
+        throw new Error('Release output cannot replace archived files');
     return resolved;
 }
 
@@ -154,6 +160,12 @@ function featureDocument(gates) {
 
 function build(options) {
     const output = assertSafeOutput(options.output);
+    const sourceGates = loadReleaseGates(options.gates || path.join(projectRoot, 'release-gates.json'));
+    if (options.requireTablebase) {
+        const gate = sourceGates.tablebase;
+        if (!gate.enabled || gate.kind !== 'set-v2' || !gate.file || !fs.existsSync(path.resolve(projectRoot, gate.file)))
+            throw new Error('A verified tablebase is required. Run npm run release:gates:large first.');
+    }
     // The exact, validated child path is intentionally rebuilt from scratch.
     fs.rmSync(output, { recursive: true, force: true });
     fs.mkdirSync(output, { recursive: true });
@@ -175,7 +187,6 @@ function build(options) {
     const sourcePackage = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
     fs.writeFileSync(path.join(output, 'package.json'), JSON.stringify(releasePackage(sourcePackage), null, 2) + '\n');
 
-    const sourceGates = loadReleaseGates(options.gates || path.join(projectRoot, 'release-gates.json'));
     const gates = { ...sourceGates,
         book: copyGatedAsset(sourceGates.book, 'book', output),
         eval: copyGatedAsset(sourceGates.eval, 'eval', output),

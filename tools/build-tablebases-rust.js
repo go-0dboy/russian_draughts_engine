@@ -5,7 +5,9 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { readDenseHeader, sha256FileSync, parseManifest } = require('../tablebase-set.js');
-const { verifySet, atomicWriteJson, atomicWriteFile } = require('./verify-tablebase-set.js');
+const { RULES_REVISION } = require('../tablebase.js');
+const { verifySetParallel, atomicWriteJson, atomicWriteFile } = require('./verify-tablebase-set.js');
+const { verifyEquivalence } = require('./verify-tablebase-equivalence.js');
 const { packSet } = require('./pack-tablebases.js');
 const { defaultCheckout, executable } = require('./prepare-tablebase-rust.js');
 const { plan, freeDiskBytes, MIB } = require('./tablebase-resources.js');
@@ -17,6 +19,7 @@ function importCatalog(filename) {
     const directory = path.dirname(filename);
     const report = JSON.parse(fs.readFileSync(path.join(directory, 'tablebases.verify.json'), 'utf8'));
     if (report.format !== 'js-russian-draughts-tablebase-set-verification-v2' || report.valid !== true
+        || report.verification !== undefined || report.rulesRevision !== RULES_REVISION
         || report.manifestSha256 !== sha256FileSync(filename) || report.maxPieces !== catalog.maxPieces)
         throw new Error('Import requires a checked dense catalog and matching verification report');
     if (!Array.isArray(report.shards)) throw new Error('Import report has no shard records');
@@ -31,14 +34,22 @@ function importCatalog(filename) {
     return { directory, entries };
 }
 
-function verifiedReport(filename, reportFile) {
+function verifiedReport(filename, reportFile, exhaustive = false) {
     if (!fs.existsSync(reportFile)) return false;
     const report = JSON.parse(fs.readFileSync(reportFile, 'utf8'));
     return report.format === 'js-russian-draughts-tablebase-set-verification-v2'
-        && report.valid === true && report.manifestSha256 === sha256FileSync(filename);
+        && report.valid === true && report.rulesRevision === RULES_REVISION
+        && report.manifest === path.basename(filename) && report.manifestSha256 === sha256FileSync(filename)
+        && (!exhaustive || report.verification === undefined);
 }
 
-function verifyAndPublishCompact(final, compact, ready, staging, ioOptions, compactBytes) {
+async function verifyCompact(final, manifest, options, checkpointFile) {
+    return options.exhaustiveCompact
+        ? verifySetParallel(manifest, { ...options, checkpointFile })
+        : verifyEquivalence(final, manifest, { ...options, checkpointFile: checkpointFile + '.equivalence' });
+}
+
+async function verifyAndPublishCompact(final, compact, ready, staging, ioOptions, compactBytes) {
     const packedDirectory = path.join(staging, 'compact');
     const manifestFile = path.join(packedDirectory, 'tablebases.json');
     let packedManifest;
@@ -61,8 +72,7 @@ function verifyAndPublishCompact(final, compact, ready, staging, ioOptions, comp
         packSet(final, packedDirectory, ioOptions);
         packedManifest = fs.readFileSync(manifestFile);
     }
-    const report = verifySet(manifestFile, { ...ioOptions,
-        checkpointFile: path.join(staging, 'compact.verify.progress.json') });
+    const report = await verifyCompact(final, manifestFile, ioOptions, path.join(staging, 'compact.verify.progress.json'));
     fs.mkdirSync(compact, { recursive: true });
     // Keep staging intact until both production files are published.
     for (const { file, sha256 } of report.shards) {
@@ -77,19 +87,24 @@ function verifyAndPublishCompact(final, compact, ready, staging, ioOptions, comp
         positions: report.positions, edges: report.edges }));
 }
 
-function main(args) {
+async function main(args) {
     const defaults = { binary: path.join(defaultCheckout, 'target', 'release', executable),
         output: 'tablebases/calculated', 'max-pieces': 4, workers: 'auto', 'memory-mb': 'auto',
-        storage: 'auto', 'import-dense': '', 'checkpoint-passes': '' };
+        storage: 'auto', 'import-dense': '', 'checkpoint-passes': '', 'verify-workers': 'auto' };
     const options = { ...defaults };
     for (let index = 0; index < args.length; index++) {
         const key = args[index];
         if (key === '--estimate') options.estimate = true;
+        else if (key === '--verify-compact-exhaustive') options.exhaustiveCompact = true;
         else if (key.startsWith('--') && Object.hasOwn(defaults, key.slice(2)) && args[index + 1]
             && !args[index + 1].startsWith('--')) options[key.slice(2)] = args[++index];
         else throw new Error(`Unknown or incomplete argument: ${key}`);
     }
     const maxPieces = Number(options['max-pieces']);
+    const requestedVerification = options['verify-workers'];
+    const verifyWorkers = Number(requestedVerification);
+    if (requestedVerification !== 'auto' && (!Number.isInteger(verifyWorkers) || verifyWorkers < 1 || verifyWorkers > 32))
+        throw new Error('--verify-workers must be auto or in 1–32');
     const checkpointPasses = options['checkpoint-passes'];
     if (checkpointPasses && (!/^\d+$/.test(checkpointPasses)
         || Number(checkpointPasses) < 1 || Number(checkpointPasses) > 0xffffffff))
@@ -123,7 +138,9 @@ function main(args) {
         if (previous?.maxPieces > maxPieces)
             throw new Error(`Output already covers ${previous.maxPieces} pieces; choose a separate directory`);
         const cacheMb = Math.floor(Math.min(512, memory / 4));
-        const ioOptions = { cacheMb, onProgress: info => console.log(info) };
+        const workers = requestedVerification === 'auto' ? Math.min(2, resources.availableCpus) : verifyWorkers;
+        const ioOptions = { cacheMb, workers, exhaustiveCompact: options.exhaustiveCompact,
+            onProgress: info => console.log(info) };
         if (memory < 32) throw new Error('Need at least a 32 MiB working budget');
         const stagedBytes = pieces => ['adaptive-checkpoint', 'adaptive-pending', 'final-pending'].reduce((sum, ext) => {
             const file = path.join(output, `endgames-${pieces}.${ext}`);
@@ -201,10 +218,10 @@ function main(args) {
         const manifestText = JSON.stringify(manifest, null, 2) + '\n';
         const denseReport = path.join(output, 'tablebases.verify.json');
         const denseCheckpoint = path.join(output, 'tablebases.verify.progress.json');
-        if (!fs.existsSync(final) || fs.readFileSync(final, 'utf8') !== manifestText || !verifiedReport(final, denseReport)) {
+        if (!fs.existsSync(final) || fs.readFileSync(final, 'utf8') !== manifestText || !verifiedReport(final, denseReport, true)) {
             const candidate = path.join(output, 'tablebases.candidate.json');
             fs.writeFileSync(candidate, manifestText);
-            const verification = verifySet(candidate, { ...ioOptions, checkpointFile: denseCheckpoint });
+            const verification = await verifySetParallel(candidate, { ...ioOptions, checkpointFile: denseCheckpoint });
             verification.manifest = path.basename(final);
             atomicWriteJson(final, manifest);
             atomicWriteJson(denseReport, verification);
@@ -217,24 +234,23 @@ function main(args) {
                 && sha256FileSync(path.join(compact, shard.file)) === shard.sha256)) {
             const reportFile = path.join(compact, 'tablebases.verify.json');
             const checkpointFile = path.join(compact, 'tablebases.verify.progress.json');
-            if (!verifiedReport(ready, reportFile)) {
+            if (!verifiedReport(ready, reportFile, options.exhaustiveCompact)) {
                 const pendingManifest = path.join(staging, 'compact', 'tablebases.json');
                 if (fs.existsSync(pendingManifest) && sha256FileSync(pendingManifest) === sha256FileSync(ready)) {
-                    verifyAndPublishCompact(final, compact, ready, staging, ioOptions, resources.compactBytes);
+                    await verifyAndPublishCompact(final, compact, ready, staging, ioOptions, resources.compactBytes);
                     return;
                 }
-                atomicWriteJson(reportFile, verifySet(ready, { ...ioOptions, checkpointFile }));
+                atomicWriteJson(reportFile, await verifyCompact(final, ready, ioOptions, checkpointFile));
             }
             fs.rmSync(checkpointFile, { force: true });
+            fs.rmSync(checkpointFile + '.equivalence', { force: true });
             fs.rmSync(staging, { recursive: true, force: true });
             console.log(ready);
             return;
         }
-        verifyAndPublishCompact(final, compact, ready, staging, ioOptions, resources.compactBytes);
+        await verifyAndPublishCompact(final, compact, ready, staging, ioOptions, resources.compactBytes);
     } finally { fs.rmSync(lock, { force: true }); }
 }
 
-if (require.main === module) {
-    try { main(process.argv.slice(2)); }
-    catch (error) { console.error(error.message); process.exitCode = 1; }
-}
+if (require.main === module)
+    main(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1; });

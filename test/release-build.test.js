@@ -6,14 +6,24 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { assertSafeOutput, runtimeFiles, copyTablebaseAsset } = require('../tools/build-release.js');
+const { assertSafeOutput, build, parseArgs, runtimeFiles, copyTablebaseAsset } = require('../tools/build-release.js');
 
 const root = path.resolve(__dirname, '..'), dist = path.join(root, 'dist');
 
 test('release cleanup is restricted to a child of dist', () => {
     assert.throws(() => assertSafeOutput(root));
     assert.throws(() => assertSafeOutput(dist));
+    assert.throws(() => assertSafeOutput(path.join(dist, 'archive')), /archived/);
+    assert.throws(() => assertSafeOutput(path.join(dist, 'archive', 'builds')), /archived/);
     assert.equal(assertSafeOutput(path.join(dist, 'safe-release')), path.join(dist, 'safe-release'));
+});
+
+test('extended release uses the shared output and requires an installed base before cleanup', () => {
+    const standard = parseArgs([]), extended = parseArgs(['--extended']);
+    assert.equal(extended.output, standard.output);
+    assert.equal(path.basename(extended.gates), 'release-gates.large.json');
+    const missingGate = path.join(os.tmpdir(), `missing-${crypto.randomUUID()}.json`);
+    assert.throws(() => build({ ...extended, gates: missingGate }), /verified tablebase is required/);
 });
 
 test('release copies a verified tablebase set and rewrites shard paths', t => {

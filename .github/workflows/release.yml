@@ -27,7 +27,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ASSET="dist/russian-draughts-engine-$GITHUB_REF_NAME.tar.gz"
-          (cd dist && sha256sum "$(basename "$ASSET")") > "$ASSET.sha256"
+          (cd dist && sha256sum -c "$(basename "$ASSET").sha256")
           NOTES="$(mktemp)"
           awk '/^## v/ { if (found) exit; found=1 } found { print }' CHANGELOG.md > "$NOTES"
           gh release create "$GITHUB_REF_NAME" "$ASSET" "$ASSET.sha256" \

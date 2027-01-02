@@ -615,12 +615,15 @@ Gate требует на каждой глубине:
 | `npm run tablebase:build:5` | Продолжить существующий набор до пяти фигур |
 | `npm run tablebase:build:6` | Продолжить существующий набор до шести фигур |
 | `npm run tablebase:verify:large -- --resume` | Полная проверка каталога с сохранением прогресса |
+| `node tools/verify-tablebase-equivalence.js DENSE COMPACT REPORT --resume` | Послотовая сверка компактного каталога с проверенным плотным |
 | `npm run tablebase:fetch -- URL` | Загрузка локального/HTTP manifest и шардов |
 | `npm run tablebase:gate -- MANIFEST release-gates.local.json` | Подключить проверенный локальный каталог к новым процессам движка |
+| `node tools/compare-tablebases.js BASE CANDIDATE PDN REPORT` | Сравнить соседние покрытия на реальных окончаниях по WDL, DTM и времени |
 
 Адаптивный Rust-сборщик выбирает RAM или disk. Его параметры — `--max-pieces`,
 `--output`, `--binary`, `--workers`, `--memory-mb`, `--storage`,
-`--import-dense`, `--checkpoint-passes` и `--estimate`.
+`--import-dense`, `--checkpoint-passes`, `--verify-workers`,
+`--verify-compact-exhaustive` и `--estimate`.
 Команды build по умолчанию используют `tablebases/calculated`.
 Подробности и оценки размеров — в
 [`TABLEBASE.md`](TABLEBASE.md).
@@ -641,11 +644,12 @@ npm run build:release:large
 отчёт выключает функцию. Не редактируйте `enabled` вручную.
 
 Основной `release-gates.json` в Git ссылается на публичный каталог 1–4 фигур.
-`npm run release:gates` перезаписывает основной gate по отчётам всех подсистем
-и может выбрать проверенный каталог из `tablebases/calculated/compact`.
+`npm run release:gates` перезаписывает основной gate по отчётам всех подсистем.
 Для локальной активации базы используйте `release-gates.local.json`.
-Для отдельной расширенной поставки используйте `release:gates:large` и
-`build:release:large`. Обычная сборка берёт каталог из основного gate.
+Команда `release:gates:large` берёт каталог из `tablebases/active/`.
+Чтобы выбрать другой проверенный каталог для `build:release:large`, передайте
+его явно через `npm run tablebase:gate -- /path/tablebases.json release-gates.large.json`.
+Обычная сборка берёт каталог из основного gate.
 
 Низкоуровневый `tools/release-gates.js` принимает именованные параметры
 `--book-report`, `--book-file`, `--eval-report`, `--eval-file`,
@@ -654,7 +658,7 @@ npm run build:release:large
 `--parallel-report`, `--output`. Готовые npm-команды уже
 передают согласованный набор путей.
 
-Обычная сборка каждый раз очищает и заново создаёт
+Обычная и расширенная сборки каждый раз очищают и заново создают
 `dist/russian-draughts-engine`. В неё попадают только runtime whitelist,
 документация интеграции и разрешённые gate-артефакты.
 
@@ -670,8 +674,10 @@ npm pack ./dist/russian-draughts-engine --dry-run --json \
 Две последовательные сборки без изменения входов должны иметь одинаковый
 `buildId`.
 
-`tools/build-release.js` поддерживает `--output DIR`, `--gates FILE` и
-`--no-smoke`. Output разрешён только внутри `dist/`. Файлы `packaging/cli.js`,
+`tools/build-release.js` поддерживает `--output DIR` для разовых проверок,
+`--gates FILE`, `--extended` и `--no-smoke`. Сборка разрешена во вложенную
+папку `dist/`, выделенную для текущей сборки или проверки. `dist/archive/`
+защищён от перезаписи. Файлы `packaging/cli.js`,
 `packaging/play-cli.js` и `packaging/verify-release.js` являются шаблонами
 release entrypoints и вручную обычно не запускаются.
 
@@ -715,7 +721,7 @@ release entrypoints и вручную обычно не запускаются.
 | `build-tablebase-set.js` | Прежний JS-сборщик плотных шардов для контрольных расчётов |
 | `prepare-tablebase-rust.js`, `build-tablebases-rust.js`, `tablebase-resources.js` | Подготовка Rust, расчёт и план ресурсов |
 | `tablebase-pass-worker.js` | Внутренний worker builder-а; вручную не запускать |
-| `pack-tablebases.js`, `verify-tablebase-set.js` | Упаковка и возобновляемая проверка шардированных каталогов |
+| `pack-tablebases.js`, `verify-tablebase-set.js`, `verify-tablebase-equivalence.js` | Упаковка, возобновляемая проверка WDL/DTM и послотовая сверка форматов |
 | `fetch-tablebases.js` | Проверяемая загрузка баз из файла/HTTP |
 | `gate-compact-tablebases.js` | Допуск проверенного компактного каталога |
 | `tablebase-cpu-bench.js`, `tablebase-gpu-sample.js` | Старый CPU-замер JS-сборщика и эксперимент одного прохода на GPU |

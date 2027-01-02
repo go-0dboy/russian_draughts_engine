@@ -3,8 +3,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { parseManifest } = require('../tablebase-set.js');
+const { parseManifest, COMPACT_FORMAT, denseSlotCount } = require('../tablebase-set.js');
 const { RULES_REVISION } = require('../tablebase.js');
+const { MAX_PIECES } = require('./tablebase-resources.js');
+const projectRoot = path.resolve(__dirname, '..');
 
 function args(argv) {
     const result = {};
@@ -31,6 +33,12 @@ function preferLargerTablebase(gates, preferred) {
         && preferred.tablebase.maxPieces > (gates?.tablebase?.maxPieces || 0))
         return { ...gates, tablebase: preferred.tablebase };
     return gates;
+}
+
+function projectAssetPath(file) {
+    const relative = path.relative(projectRoot, file);
+    if (!relative || path.isAbsolute(relative) || relative.split(path.sep)[0] === '..') return file;
+    return relative.split(path.sep).join('/');
 }
 
 function build(options) {
@@ -114,13 +122,25 @@ function build(options) {
         && tablebaseReport.manifestSha256 === tablebaseHash) {
         let manifest = null;
         try { manifest = parseManifest(read(tablebaseFile), tablebaseFile); } catch (_) {}
-        const reportShards = new Map((tablebaseReport.shards || []).map(shard => [shard.file, shard]));
+        const reportEntries = Array.isArray(tablebaseReport.shards) ? tablebaseReport.shards.filter(Boolean) : [];
+        const reportShards = new Map(reportEntries.map(shard => [shard.file, shard]));
+        const verification = tablebaseReport.verification;
+        const equivalencePass = verification === undefined || (
+            verification?.method === 'dense-equivalence-v1'
+            && /^[a-f0-9]{64}$/.test(verification.sourceReportSha256)
+            && /^[a-f0-9]{64}$/.test(verification.sourceManifestSha256)
+            && verification.sourceManifestSha256 === manifest?.sourceManifestSha256
+            && Number.isSafeInteger(verification.comparedSlots)
+            && verification.comparedSlots === [...reportShards.values()].reduce((sum, shard) => sum + shard.slots, 0)
+            && manifest.shards.every(shard => shard.format === COMPACT_FORMAT && Number.isInteger(shard.pieces)
+                && shard.pieces >= 1 && shard.pieces <= MAX_PIECES && /^[a-f0-9]{64}$/.test(shard.sourceSha256)
+                && reportShards.get(shard.file)?.slots === denseSlotCount(shard.pieces)));
         const coverage = new Set();
         for (const shard of manifest?.shards || []) {
             const min = shard.minPieces || shard.pieces, max = shard.maxPieces || shard.pieces;
             for (let pieces = min; pieces <= max; pieces++) coverage.add(pieces);
         }
-        setTablebasePass = manifest?.format === 'js-russian-draughts-tablebase-set-v2'
+        setTablebasePass = equivalencePass && manifest?.format === 'js-russian-draughts-tablebase-set-v2'
             && manifest.maxPieces === tablebaseReport.maxPieces && manifest.shards.length > 0
             && reportShards.size === manifest.shards.length
             && Array.from({ length: manifest.maxPieces }, (_, index) => index + 1)
@@ -147,7 +167,7 @@ function build(options) {
             kind: setTablebasePass ? 'set-v2' : legacyTablebasePass ? 'legacy-v1' : '',
             maxPieces: tablebasePass ? tablebaseReport.maxPieces : 0,
             gate: tablebasePass
-                ? `exhaustive WDL/DTM verification through ${tablebaseReport.maxPieces} pieces: ${tablebaseReport.positions} positions, ${tablebaseReport.edges} edges`
+                ? `${tablebaseReport.verification ? 'verified dense WDL/DTM and full compact equivalence' : 'exhaustive WDL/DTM verification'} through ${tablebaseReport.maxPieces} pieces: ${tablebaseReport.positions} positions, ${tablebaseReport.edges} edges`
                 : 'closed: requires exhaustive WDL/DTM verification and matching SHA-256' },
         threads: { enabled: Boolean(threadsPass), default: threadsPass ? Math.min(4, parallel.threads) : 1,
             max: 32, mode: 'root', gate: threadsPass
@@ -175,9 +195,12 @@ function main() {
             tablebaseFile: cli['prefer-tablebase-file'] });
         gates = preferLargerTablebase(gates, preferred);
     }
+    for (const gate of [gates.book, gates.eval, gates.tablebase]) {
+        if (gate.file) gate.file = projectAssetPath(gate.file);
+    }
     const temp = output + '.tmp'; fs.writeFileSync(temp, JSON.stringify(gates, null, 2) + '\n'); fs.renameSync(temp, output);
     console.log(JSON.stringify(gates, null, 2));
 }
 
 if (require.main === module) try { main(); } catch (error) { console.error(error.stack || error); process.exitCode = 1; }
-module.exports = { build, accepted, preferLargerTablebase };
+module.exports = { build, accepted, preferLargerTablebase, projectAssetPath };
